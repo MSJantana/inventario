@@ -185,6 +185,14 @@ docker exec inventario-backup mysqladmin ping -h 10.12.0.9 -P 3306 -u inventario
 
 **Erro `535-5.7.8 Username and Password not accepted`:** O Gmail não aceita a senha normal da conta. Gere uma **senha de app** (App Password) de 16 caracteres em https://myaccount.google.com/apppasswords (requer autenticação de dois fatores). Coloque a senha entre aspas no `.env.backup` e na variável `SMTP_PASSWORD` do Portainer.
 
+**Erro `msmtp: /etc/msmtprc: line N: invalid argument ...` (código de retorno 78):** Erro de configuração do msmtp — o cliente nem chegou a conectar no SMTP. O `/etc/msmtprc` é gerado automaticamente pelo `entrypoint.sh`; se o erro persistir, o container está com imagem antiga. Verifique a revisão em execução e recrie o container:
+```bash
+docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' inventario-backup
+docker-compose -f docker-compose.backup.yml pull
+docker-compose -f docker-compose.backup.yml up -d --force-recreate
+```
+> Nota: no msmtp o comando `tls` aceita apenas `on` ou `off` (não existe `force`). Com `tls on` o msmtp aborta se o servidor não suportar TLS.
+
 **O container continua com a imagem antiga:** `docker pull` sozinho não recria o container. No Portainer, faça **update the stack** com **pull image** e **recreate** habilitados, ou rode:
 ```bash
 docker-compose -f docker-compose.backup.yml pull

@@ -32,18 +32,36 @@ SMTP_FROM_ADDR="$(echo "${SMTP_FROM_ADDR}" | tr -d ' ')"
 # Configurar msmtp para envio de email via SMTP
 if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_PORT}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ] && [ -n "${SMTP_FROM_ADDR}" ]; then
     # Definir TLS baseado na variável de ambiente (padrão: true)
+    # Nota: no msmtp o comando "tls" aceita apenas "on" ou "off" (não existe "force").
+    # Com "tls on" o msmtp aborta se o servidor não suportar TLS.
     SMTP_TLS_VALUE="${SMTP_TLS:-true}"
-    if [ "${SMTP_TLS_VALUE}" = "true" ]; then
-        TLS_CONFIG="tls force"
-    else
-        TLS_CONFIG="tls off"
-    fi
+    case "$(echo "${SMTP_TLS_VALUE}" | tr '[:upper:]' '[:lower:]')" in
+        false|off|0|no|nao)
+            TLS_CONFIG="off"
+            TLS_STARTTLS="on"
+            TLS_CERTCHECK="off"
+            ;;
+        true|on|1|yes|sim)
+            TLS_CONFIG="on"
+            TLS_STARTTLS="on"
+            TLS_CERTCHECK="on"
+            ;;
+        *)
+            echo "AVISO: SMTP_TLS inválido ('${SMTP_TLS_VALUE}'). Usando TLS obrigatório."
+            TLS_CONFIG="on"
+            TLS_STARTTLS="on"
+            TLS_CERTCHECK="on"
+            ;;
+    esac
 
     cat > /etc/msmtprc << EOF
 # Configuração do msmtp para envio de email via SMTP
+# Gerado automaticamente pelo entrypoint.sh - não editar manualmente
 defaults
 auth           on
-tls            force
+tls            ${TLS_CONFIG}
+tls_starttls   ${TLS_STARTTLS}
+tls_certcheck  ${TLS_CERTCHECK}
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
 logfile        /var/log/backup/msmtp.log
 debug          2
@@ -65,7 +83,16 @@ EOF
     chmod 644 /var/log/backup/msmtp.log
 
     echo "Configuração do msmtp criada com sucesso."
-    echo "MSMTP_HOST=${SMTP_HOST} MSMTP_PORT=${SMTP_PORT} MSMTP_USER=${SMTP_USER} MSMTP_FROM=${SMTP_FROM_ADDR} MSMTP_TLS=${SMTP_TLS_VALUE}"
+    echo "MSMTP_HOST=${SMTP_HOST} MSMTP_PORT=${SMTP_PORT} MSMTP_USER=${SMTP_USER} MSMTP_FROM=${SMTP_FROM_ADDR} MSMTP_TLS=${TLS_CONFIG}"
+
+    # Validar a configuração do msmtp (parse + conectividade) sem interromper o container
+    if msmtp --serverinfo --timeout=10 > /tmp/msmtp-serverinfo.log 2>&1; then
+        echo "Validação SMTP: conexão com ${SMTP_HOST}:${SMTP_PORT} OK."
+    else
+        echo "AVISO: validação SMTP falhou (o container continua rodando):"
+        cat /tmp/msmtp-serverinfo.log
+    fi
+    rm -f /tmp/msmtp-serverinfo.log
 else
     echo "AVISO: Variáveis SMTP não configuradas completamente. Email não será enviado."
 fi
