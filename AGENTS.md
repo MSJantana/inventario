@@ -116,7 +116,7 @@ Definir antes de rodar a aplicação:
 
 ---
 
-Última atualização: 26 de novembro de 2026.
+Última atualização: 27 de novembro de 2026.
 
 ---
 
@@ -240,4 +240,4 @@ docker logs -f inventario-backup
 docker exec inventario-backup /app/restore.sh /backup/inventario/inventario-2026-11-25.sql.gz
 ```
 
-Última atualização: 26 de novembro de 2026.
+Última atualização: 27 de novembro de 2026.
