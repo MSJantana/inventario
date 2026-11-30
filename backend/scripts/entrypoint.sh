@@ -16,6 +16,37 @@ fi
 # Criar diretórios necessários
 mkdir -p /backup/inventario /var/log/backup
 
+# Configurar msmtp para envio de email via SMTP
+if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ]; then
+    cat > /etc/msmtprc << EOF
+# Configuração do msmtp para envio de email via SMTP
+defaults
+auth           on
+tls            on
+tls_trust_file /etc/ssl/certs/ca-certificates.crt
+logfile        /var/log/msmtp.log
+
+account        default
+host           ${SMTP_HOST}
+port           ${SMTP_PORT}
+from           ${SMTP_FROM}
+user           ${SMTP_USER}
+password       ${SMTP_PASSWORD}
+
+# Configuração de entrega
+port           ${SMTP_PORT}
+timeout        30
+EOF
+    chmod 600 /etc/msmtprc
+    echo "Configuração do msmtp criada com sucesso."
+else
+    echo "AVISO: Variáveis SMTP não configuradas completamente. Email não será enviado."
+fi
+
+# Criar arquivo de log do msmtp
+touch /var/log/msmtp.log
+chmod 644 /var/log/msmtp.log
+
 # Escrever o arquivo crontab
 cat > /etc/cron.d/backup-cron << EOF
 0 2 * * * root /app/backup.sh >> /var/log/backup/cron.log 2>&1

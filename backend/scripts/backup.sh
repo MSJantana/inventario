@@ -64,14 +64,14 @@ send_email() {
         echo "----------------------------------------"
         echo "Log completo:"
         cat "${log_file}" 2>/dev/null || echo "Log não disponível"
-    } | mail -s "${subject}" "${SMTP_TO}" 2>/dev/null || {
+    } | msmtp -t "${SMTP_TO}" 2>/dev/null || {
         log "WARN" "Falha ao enviar email de notificação."
     }
 }
 
 check_dependencies() {
     local missing=0
-    for cmd in mysqldump gzip mysql mail; do
+    for cmd in mysqldump gzip mysql msmtp; do
         if ! command -v "${cmd}" &> /dev/null; then
             log "ERROR" "Comando não encontrado: ${cmd}"
             missing=1

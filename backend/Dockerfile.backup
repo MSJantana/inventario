@@ -11,10 +11,16 @@ RUN echo "deb http://deb.debian.org/debian bookworm main" > /etc/apt/sources.lis
     && apt-get install -y --no-install-recommends \
         mariadb-client \
         cron \
+        msmtp \
         mailutils \
         gzip \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
+
+# Configurar msmtp para envio de email via SMTP
+RUN mkdir -p /etc/msmtprc.d \
+    && touch /etc/msmtprc \
+    && chmod 600 /etc/msmtprc
 
 # Criar diretórios
 RUN mkdir -p /app /backup/inventario /var/log/backup
