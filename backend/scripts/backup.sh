@@ -49,8 +49,17 @@ send_email() {
 
     if [ -z "${SMTP_USER}" ] || [ -z "${SMTP_PASSWORD}" ] || [ -z "${SMTP_TO}" ]; then
         log "WARN" "SMTP não configurado completamente. Email não será enviado."
+        log "WARN" "SMTP_USER: ${SMTP_USER:-não definido}"
+        log "WARN" "SMTP_PASSWORD: ${SMTP_PASSWORD:+definido}"
+        log "WARN" "SMTP_TO: ${SMTP_TO:-não definido}"
         return
     fi
+
+    log "INFO" "=== INÍCIO DO ENVIO DE EMAIL ==="
+    log "INFO" "Destinatário: ${SMTP_TO}"
+    log "INFO" "Remetente: ${SMTP_FROM}"
+    log "INFO" "Servidor SMTP: ${SMTP_HOST}:${SMTP_PORT}"
+    log "INFO" "Usuário SMTP: ${SMTP_USER}"
 
     {
         echo "From: ${SMTP_FROM}"
@@ -64,9 +73,21 @@ send_email() {
         echo "----------------------------------------"
         echo "Log completo:"
         cat "${log_file}" 2>/dev/null || echo "Log não disponível"
-    } | msmtp -t "${SMTP_TO}" 2>/dev/null || {
-        log "WARN" "Falha ao enviar email de notificação."
-    }
+    } | msmtp -t "${SMTP_TO}" 2>/tmp/msmtp_error.log
+    local msmtp_exit_code=$?
+
+    if [ ${msmtp_exit_code} -eq 0 ]; then
+        log "INFO" "Email enviado com sucesso para ${SMTP_TO}"
+    else
+        log "ERROR" "Falha ao enviar email de notificação para ${SMTP_TO}"
+        log "ERROR" "Código de retorno do msmtp: ${msmtp_exit_code}"
+        if [ -f /tmp/msmtp_error.log ]; then
+            log "ERROR" "Detalhes do erro do msmtp:"
+            cat /tmp/msmtp_error.log | while read -r line; do
+                log "ERROR" "  ${line}"
+            done
+        fi
+    fi
 }
 
 check_dependencies() {
