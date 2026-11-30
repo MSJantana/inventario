@@ -24,7 +24,7 @@ SMTP_HOST="${SMTP_HOST:-smtp.gmail.com}"
 SMTP_PORT="${SMTP_PORT:-587}"
 SMTP_USER="${SMTP_USER:-}"
 SMTP_PASSWORD="${SMTP_PASSWORD:-}"
-SMTP_FROM="${SMTP_FROM:-}"
+SMTP_FROM="${SMTP_FROM:-${SMTP_USER}}"
 SMTP_TO="${SMTP_TO:-}"
 
 LOG_DIR="/var/log/backup"
@@ -47,7 +47,7 @@ send_email() {
     local body="$2"
     local log_file="$3"
 
-    if [ -z "${SMTP_USER}" ] || [ -z "${SMTP_PASSWORD}" ] || [ -z "${SMTP_TO}" ]; then
+    if [ -z "${SMTP_HOST}" ] || [ -z "${SMTP_PORT}" ] || [ -z "${SMTP_USER}" ] || [ -z "${SMTP_PASSWORD}" ] || [ -z "${SMTP_FROM}" ] || [ -z "${SMTP_TO}" ]; then
         log "WARN" "SMTP não configurado completamente. Email não será enviado."
         log "WARN" "SMTP_USER: ${SMTP_USER:-não definido}"
         log "WARN" "SMTP_PASSWORD: ${SMTP_PASSWORD:+definido}"
@@ -62,7 +62,8 @@ send_email() {
     log "INFO" "Usuário SMTP: ${SMTP_USER}"
 
     # Criar arquivo de email temporário
-    local email_file="/tmp/email_${SMTP_TO}_$(date +%s).eml"
+    local email_file
+    email_file=$(mktemp /tmp/backup-email.XXXXXX.eml)
     {
         echo "From: ${SMTP_FROM}"
         echo "To: ${SMTP_TO}"
@@ -81,8 +82,12 @@ send_email() {
 
     # Enviar email via msmtp com saída detalhada
     local msmtp_output
-    msmtp_output=$(msmtp -t "${SMTP_TO}" < "$email_file" 2>&1)
-    local msmtp_exit_code=$?
+    local msmtp_exit_code=0
+    if msmtp_output=$(msmtp -t < "$email_file" 2>&1); then
+        msmtp_exit_code=0
+    else
+        msmtp_exit_code=$?
+    fi
 
     if [ ${msmtp_exit_code} -eq 0 ]; then
         log "INFO" "Email enviado com sucesso para ${SMTP_TO}"

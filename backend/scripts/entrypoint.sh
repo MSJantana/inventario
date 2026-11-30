@@ -16,8 +16,11 @@ fi
 # Criar diretórios necessários
 mkdir -p /backup/inventario /var/log/backup
 
+# Use the authenticated account as sender when SMTP_FROM is omitted.
+SMTP_FROM="${SMTP_FROM:-${SMTP_USER:-}}"
+
 # Configurar msmtp para envio de email via SMTP
-if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ]; then
+if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_PORT}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ] && [ -n "${SMTP_FROM}" ]; then
     # Definir TLS baseado na variável de ambiente (padrão: true)
     SMTP_TLS_VALUE="${SMTP_TLS:-true}"
     
@@ -37,7 +40,6 @@ user           ${SMTP_USER}
 password       ${SMTP_PASSWORD}
 
 # Configuração de entrega
-port           ${SMTP_PORT}
 timeout        30
 EOF
     chmod 600 /etc/msmtprc

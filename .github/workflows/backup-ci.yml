@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - 'backend/Dockerfile.backup'
-      - 'backend/scripts/'
+      - 'backend/scripts/**'
       - 'docker-compose.backup.yml'
 
 jobs:
