@@ -57,6 +57,10 @@ if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_PORT}" ] && [ -n "${SMTP_USER}" ] && [ 
     cat > /etc/msmtprc << EOF
 # Configuração do msmtp para envio de email via SMTP
 # Gerado automaticamente pelo entrypoint.sh - não editar manualmente
+# Nota: o msmtp NÃO possui comando "debug" no arquivo de configuração.
+# Os únicos comandos de log aceitos são: logfile, logfile_time_format e syslog.
+# O modo verboso existe apenas na linha de comando (-d/--debug) e NÃO deve ser
+# usado, pois imprime a senha do SMTP em texto legível nos logs.
 defaults
 auth           on
 tls            ${TLS_CONFIG}
@@ -64,7 +68,6 @@ tls_starttls   ${TLS_STARTTLS}
 tls_certcheck  ${TLS_CERTCHECK}
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
 logfile        /var/log/backup/msmtp.log
-debug          2
 
 account        default
 host           "${SMTP_HOST}"
