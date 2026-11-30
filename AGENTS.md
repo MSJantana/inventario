@@ -263,6 +263,8 @@ docker exec inventario-backup /app/restore.sh /backup/inventario/inventario-2026
 
 **Erro `535-5.7.8 Username and Password not accepted`:** O Gmail não aceita senha normal da conta. Gere uma **senha de app** (App Password) de 16 caracteres em https://myaccount.google.com/apppasswords (requer autenticação de dois fatores). Coloque a senha entre aspas.
 
+**Erro `msmtp: /etc/msmtprc: line N: invalid argument ...` (código 78):** Erro de configuração do msmtp (o cliente nem conectou no SMTP). O `/etc/msmtprc` é gerado pelo `entrypoint.sh`; se persistir, o container está com imagem antiga — recrie com `pull` + `--force-recreate`. No msmtp, `tls` aceita apenas `on`/`off` (não existe `force`).
+
 **O container continua com a imagem antiga:** `docker pull` sozinho não recria o container. No Portainer, use **Pull image + Recreate** ou rode `docker-compose pull && docker-compose up -d --force-recreate`.
 
 Última atualização: 27 de novembro de 2026.
