@@ -61,6 +61,8 @@ send_email() {
     log "INFO" "Servidor SMTP: ${SMTP_HOST}:${SMTP_PORT}"
     log "INFO" "Usuário SMTP: ${SMTP_USER}"
 
+    # Criar arquivo de email temporário
+    local email_file="/tmp/email_${SMTP_TO}_$(date +%s).eml"
     {
         echo "From: ${SMTP_FROM}"
         echo "To: ${SMTP_TO}"
@@ -73,7 +75,13 @@ send_email() {
         echo "----------------------------------------"
         echo "Log completo:"
         cat "${log_file}" 2>/dev/null || echo "Log não disponível"
-    } | msmtp -t "${SMTP_TO}" 2>/tmp/msmtp_error.log
+    } > "$email_file"
+
+    log "INFO" "Enviando email via msmtp para ${SMTP_TO} via ${SMTP_HOST}:${SMTP_PORT}"
+
+    # Enviar email via msmtp com saída detalhada
+    local msmtp_output
+    msmtp_output=$(msmtp -t "${SMTP_TO}" < "$email_file" 2>&1)
     local msmtp_exit_code=$?
 
     if [ ${msmtp_exit_code} -eq 0 ]; then
@@ -81,13 +89,18 @@ send_email() {
     else
         log "ERROR" "Falha ao enviar email de notificação para ${SMTP_TO}"
         log "ERROR" "Código de retorno do msmtp: ${msmtp_exit_code}"
-        if [ -f /tmp/msmtp_error.log ]; then
-            log "ERROR" "Detalhes do erro do msmtp:"
-            cat /tmp/msmtp_error.log | while read -r line; do
+        if [ -n "${msmtp_output}" ]; then
+            log "ERROR" "Saída do msmtp:"
+            echo "${msmtp_output}" | while read -r line; do
                 log "ERROR" "  ${line}"
             done
+        else
+            log "ERROR" "msmtp não retornou saída de erro."
         fi
     fi
+
+    # Limpar arquivo temporário
+    rm -f "$email_file"
 }
 
 check_dependencies() {
