@@ -19,6 +19,7 @@ services:
       - SMTP_PASSWORD=sua-senha-de-app
       - SMTP_FROM=seu-email@gmail.com
       - SMTP_TO=admin@empresa.com
+      - SMTP_TLS=true
     volumes:
       - inventario-backup-data:/backup/inventario
       - inventario-backup-logs:/var/log/backup

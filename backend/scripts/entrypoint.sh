@@ -18,11 +18,14 @@ mkdir -p /backup/inventario /var/log/backup
 
 # Configurar msmtp para envio de email via SMTP
 if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ]; then
+    # Definir TLS baseado na variável de ambiente (padrão: true)
+    SMTP_TLS_VALUE="${SMTP_TLS:-true}"
+    
     cat > /etc/msmtprc << EOF
 # Configuração do msmtp para envio de email via SMTP
 defaults
 auth           on
-tls            on
+tls            ${SMTP_TLS_VALUE}
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
 logfile        /var/log/msmtp.log
 
