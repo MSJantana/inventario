@@ -53,9 +53,12 @@ SMTP_USER=seu-email@gmail.com
 SMTP_PASSWORD=sua-senha-de-app-do-google
 SMTP_FROM=seu-email@gmail.com
 SMTP_TO=admin@empresa.com
+SMTP_TLS=true
 ```
 
 > **Importante sobre o Gmail:** Não use a senha normal da conta. Gere uma **senha de app** (App Password) na Conta do Google com autenticação de dois fatores ativada: https://myaccount.google.com/apppasswords
+>
+> **Importante no Portainer:** As variáveis SMTP do `docker-compose.backup.yml` usam interpolção `${VAR}` e exigem que você defina cada uma na seção **Environment variables** da stack no Portainer. Variáveis com `:?` (ex: `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_TO`) farão o deploy falhar se não estiverem definidas.
 
 ### 2. Subir o container
 
@@ -68,6 +71,19 @@ docker-compose -f docker-compose.backup.yml up -d
 
 ```bash
 docker-compose -f docker-compose.backup.yml logs -f inventario-backup
+```
+
+### 4. Validar imagem e versão em execução
+
+```bash
+# Ver qual commit está rodando no container
+docker inspect --format='{{index .Config.Labels "org.opencontainers.image.revision"}}' inventario-backup
+
+# Ver variáveis SMTP injetadas (senha mascarada não é exibida; confirme apenas presença)
+docker exec inventario-backup env | grep SMTP
+
+# Ver configuração do msmtp (senha mascarada)
+docker exec inventario-backup cat /etc/msmtprc
 ```
 
 ---
@@ -149,9 +165,30 @@ docker exec inventario-backup mysqladmin ping -h 10.12.0.9 -P 3306 -u inventario
 ```
 
 ### Email não está sendo enviado
-Verifique as credenciais SMTP do Gmail e se a "senha de app" está correta. Verifique os logs:
+
+1. Verifique se as variáveis SMTP chegaram ao container:
+   ```bash
+   docker exec inventario-backup env | grep SMTP
+   ```
+2. Verifique a configuração do msmtp (senha mascarada):
+   ```bash
+   docker exec inventario-backup cat /etc/msmtprc
+   ```
+3. Execute o backup manualmente para ver os logs detalhados do msmtp:
+   ```bash
+   docker exec inventario-backup /app/backup.sh
+   ```
+4. Verifique o log do msmtp:
+   ```bash
+   docker exec inventario-backup tail -f /var/log/backup/msmtp.log
+   ```
+
+**Erro `535-5.7.8 Username and Password not accepted`:** O Gmail não aceita a senha normal da conta. Gere uma **senha de app** (App Password) de 16 caracteres em https://myaccount.google.com/apppasswords (requer autenticação de dois fatores). Coloque a senha entre aspas no `.env.backup` e na variável `SMTP_PASSWORD` do Portainer.
+
+**O container continua com a imagem antiga:** `docker pull` sozinho não recria o container. No Portainer, faça **update the stack** com **pull image** e **recreate** habilitados, ou rode:
 ```bash
-docker exec inventario-backup tail -f /var/log/backup/cron.log
+docker-compose -f docker-compose.backup.yml pull
+docker-compose -f docker-compose.backup.yml up -d --force-recreate
 ```
 
 ### Aumentar retenção

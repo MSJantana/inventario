@@ -5,6 +5,7 @@ services:
     image: msoftsantana/inventario-backup-service:latest
     container_name: inventario-backup
     restart: on-failure
+    pull_policy: always
     environment:
       - MYSQL_HOST=10.12.0.9
       - MYSQL_PORT=3306

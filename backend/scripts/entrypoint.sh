@@ -19,38 +19,56 @@ mkdir -p /backup/inventario /var/log/backup
 # Use the authenticated account as sender when SMTP_FROM is omitted.
 SMTP_FROM="${SMTP_FROM:-${SMTP_USER:-}}"
 
+# Extrair apenas o endereço de e-mail do from (suporte a "Nome <endereço>")
+SMTP_FROM_ADDR="${SMTP_FROM}"
+case "${SMTP_FROM}" in
+    *'<'*'>'*)
+        SMTP_FROM_ADDR="$(echo "${SMTP_FROM}" | sed -n 's/.*<\([^>]*\)>.*/\1/p')"
+        [ -z "${SMTP_FROM_ADDR}" ] && SMTP_FROM_ADDR="${SMTP_FROM}"
+        ;;
+esac
+SMTP_FROM_ADDR="$(echo "${SMTP_FROM_ADDR}" | tr -d ' ')"
+
 # Configurar msmtp para envio de email via SMTP
-if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_PORT}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ] && [ -n "${SMTP_FROM}" ]; then
+if [ -n "${SMTP_HOST}" ] && [ -n "${SMTP_PORT}" ] && [ -n "${SMTP_USER}" ] && [ -n "${SMTP_PASSWORD}" ] && [ -n "${SMTP_FROM_ADDR}" ]; then
     # Definir TLS baseado na variável de ambiente (padrão: true)
     SMTP_TLS_VALUE="${SMTP_TLS:-true}"
-    
+    if [ "${SMTP_TLS_VALUE}" = "true" ]; then
+        TLS_CONFIG="tls force"
+    else
+        TLS_CONFIG="tls off"
+    fi
+
     cat > /etc/msmtprc << EOF
 # Configuração do msmtp para envio de email via SMTP
 defaults
 auth           on
-tls            ${SMTP_TLS_VALUE}
+tls            force
 tls_trust_file /etc/ssl/certs/ca-certificates.crt
-logfile        /var/log/msmtp.log
+logfile        /var/log/backup/msmtp.log
+debug          2
 
 account        default
-host           ${SMTP_HOST}
+host           "${SMTP_HOST}"
 port           ${SMTP_PORT}
-from           ${SMTP_FROM}
-user           ${SMTP_USER}
-password       ${SMTP_PASSWORD}
+from           "${SMTP_FROM_ADDR}"
+user           "${SMTP_USER}"
+password       "${SMTP_PASSWORD}"
 
 # Configuração de entrega
 timeout        30
 EOF
     chmod 600 /etc/msmtprc
+
+    # Criar arquivo de log do msmtp dentro do volume persistente
+    touch /var/log/backup/msmtp.log
+    chmod 644 /var/log/backup/msmtp.log
+
     echo "Configuração do msmtp criada com sucesso."
+    echo "MSMTP_HOST=${SMTP_HOST} MSMTP_PORT=${SMTP_PORT} MSMTP_USER=${SMTP_USER} MSMTP_FROM=${SMTP_FROM_ADDR} MSMTP_TLS=${SMTP_TLS_VALUE}"
 else
     echo "AVISO: Variáveis SMTP não configuradas completamente. Email não será enviado."
 fi
-
-# Criar arquivo de log do msmtp
-touch /var/log/msmtp.log
-chmod 644 /var/log/msmtp.log
 
 # Escrever o arquivo crontab
 cat > /etc/cron.d/backup-cron << EOF
