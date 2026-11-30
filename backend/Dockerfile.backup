@@ -1,7 +1,13 @@
 FROM debian:bookworm-slim
 
+ARG VCS_REF=unspecified
+ARG BUILD_DATE=unspecified
+
 LABEL maintainer="inventario"
 LABEL description="Backup automático do banco de dados MySQL do Sistema de Inventário"
+LABEL org.opencontainers.image.created="${BUILD_DATE}"
+LABEL org.opencontainers.image.revision="${VCS_REF}"
+LABEL org.opencontainers.image.version="1.0.0"
 
 # Instalar pacotes necessários
 ENV DEBIAN_FRONTEND=noninteractive
@@ -12,7 +18,6 @@ RUN echo "deb http://deb.debian.org/debian bookworm main" > /etc/apt/sources.lis
         mariadb-client \
         cron \
         msmtp \
-        mailutils \
         gzip \
         ca-certificates \
     && rm -rf /var/lib/apt/lists/*
@@ -52,6 +57,7 @@ ENV SMTP_USER=
 ENV SMTP_PASSWORD=
 ENV SMTP_FROM=
 ENV SMTP_TO=
+ENV SMTP_TLS=true
 
 # Volume para backups e logs
 VOLUME ["/backup/inventario", "/var/log/backup"]

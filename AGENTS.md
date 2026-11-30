@@ -214,18 +214,21 @@ As variáveis de ambiente devem ser injetadas diretamente na interface do Portai
 | `BACKUP_RETENTION_MONTHS` | `3` | Meses de retenção dos backups |
 | `SMTP_HOST` | `smtp.gmail.com` | Servidor SMTP |
 | `SMTP_PORT` | `587` | Porta SMTP |
-| `SMTP_USER` | `seu-email@gmail.com` | Email remetente |
-| `SMTP_PASSWORD` | `sua-senha-de-app` | Senha de app do Gmail |
-| `SMTP_FROM` | `seu-email@gmail.com` | Email de origem |
-| `SMTP_TO` | `admin@empresa.com` | Email de destino dos alertas |
+| `SMTP_USER` | `api.plenario@gmail.com` | Email remetente |
+| `SMTP_PASSWORD` | `ineo mhjc zlbe emkk` | Senha de app do Gmail (16 chars, entre aspas) |
+| `SMTP_FROM` | `api.plenario@gmail.com` | Email de origem |
+| `SMTP_TO` | `api.plenario@gmail.com` | Email de destino dos alertas |
+| `SMTP_TLS` | `true` | Usar TLS/STARTTLS (padrão: true) |
+
+> **Importante:** O `docker-compose.backup.yml` usa interpolação `${VAR}` para as variáveis SMTP obrigatórias (`SMTP_USER`, `SMTP_PASSWORD`, `SMTP_TO` com `:?`). O deploy falha se faltar alguma. Defina todas na seção **Environment variables** da stack no Portainer.
 
 ### Passos para Deploy
 
-1. No Portainer, vá em **Stacks** → **Add Stack**
+1. No Portainer, vá em **Stacks** → **Add Stack** (ou selecione a stack existente `inventario-backup`)
 2. Nomeie a stack como `inventario-backup`
 3. Escolha o arquivo `docker-compose.backup.yml`
 4. Adicione as variáveis de ambiente listadas acima na seção **Environment variables**
-5. Clique em **Deploy the stack**
+5. **Ao atualizar:** marque **Pull image** antes de deploy e **Recreate** para aplicar a nova imagem (`docker pull` sozinho não recria o container)
 
 ### Comandos Úteis
 
@@ -236,8 +239,30 @@ docker exec inventario-backup /app/backup.sh
 # Ver logs do backup
 docker logs -f inventario-backup
 
+# Ver log detalhado do msmtp
+docker exec inventario-backup tail -f /var/log/backup/msmtp.log
+
+# Ver configuração do msmtp (senha mascarada)
+docker exec inventario-backup cat /etc/msmtprc
+
+# Ver variáveis SMTP injetadas
+docker exec inventario-backup env | grep SMTP
+
+# Validar que o dump contém SQL real
+docker exec inventario-backup sh -c 'zcat /backup/inventario/inventario-$(date +%F).sql.gz | head -40'
+
+# Recriar container com imagem nova
+docker-compose -f docker-compose.backup.yml pull
+docker-compose -f docker-compose.backup.yml up -d --force-recreate
+
 # Restaurar um backup (exemplo)
 docker exec inventario-backup /app/restore.sh /backup/inventario/inventario-2026-11-25.sql.gz
 ```
+
+### Troubleshooting
+
+**Erro `535-5.7.8 Username and Password not accepted`:** O Gmail não aceita senha normal da conta. Gere uma **senha de app** (App Password) de 16 caracteres em https://myaccount.google.com/apppasswords (requer autenticação de dois fatores). Coloque a senha entre aspas.
+
+**O container continua com a imagem antiga:** `docker pull` sozinho não recria o container. No Portainer, use **Pull image + Recreate** ou rode `docker-compose pull && docker-compose up -d --force-recreate`.
 
 Última atualização: 27 de novembro de 2026.

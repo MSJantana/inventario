@@ -39,7 +39,7 @@ log() {
     local message="$2"
     local timestamp
     timestamp=$(date '+%Y-%m-%d %H:%M:%S')
-    echo "[${timestamp}] [${level}] ${message}" | tee -a "${LOG_FILE}"
+    echo "[${timestamp}] [${level}] ${message}" | tee -a "${LOG_FILE}" >&2
 }
 
 send_email() {
@@ -71,7 +71,7 @@ send_email() {
         echo "MIME-Version: 1.0"
         echo "Content-Type: text/plain; charset=UTF-8"
         echo ""
-        echo "${body}"
+        printf '%b\n' "${body}"
         echo ""
         echo "----------------------------------------"
         echo "Log completo:"
@@ -124,7 +124,7 @@ check_dependencies() {
 
 check_connectivity() {
     log "INFO" "Verificando conectividade com ${MYSQL_HOST}:${MYSQL_PORT}..."
-    if ! mysqladmin ping -h "${MYSQL_HOST}" -P "${MYSQL_PORT}" -u "${MYSQL_USER}" -p"${MYSQL_PASSWORD}" > /dev/null 2>&1; then
+    if ! MYSQL_PWD="${MYSQL_PASSWORD}" mysqladmin ping -h "${MYSQL_HOST}" -P "${MYSQL_PORT}" -u "${MYSQL_USER}" > /dev/null 2>&1; then
         log "ERROR" "Não foi possível conectar ao banco de dados em ${MYSQL_HOST}:${MYSQL_PORT}"
         send_email "FALHA - Backup do Banco de Dados" \
             "Não foi possível conectar ao banco de dados em ${MYSQL_HOST}:${MYSQL_PORT}.\n\nVerifique se o servidor está acessível e as credenciais estão corretas." \
@@ -143,8 +143,8 @@ perform_backup() {
     # Criar diretório se não existir
     mkdir -p "${BACKUP_DIR}"
 
-    # Executar mysqldump
-    if ! mysqldump \
+    # Executar mysqldump (senha via MYSQL_PWD para não expor no processo)
+    if ! MYSQL_PWD="${MYSQL_PASSWORD}" mysqldump \
         --single-transaction \
         --quick \
         --routines \
@@ -153,7 +153,6 @@ perform_backup() {
         -h "${MYSQL_HOST}" \
         -P "${MYSQL_PORT}" \
         -u "${MYSQL_USER}" \
-        -p"${MYSQL_PASSWORD}" \
         "${MYSQL_DATABASE}" 2>/dev/null | gzip > "${backup_file}"; then
         log "ERROR" "Falha ao executar mysqldump."
         send_email "FALHA - Backup do Banco de Dados" \
