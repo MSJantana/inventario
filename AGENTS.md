@@ -157,7 +157,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 |---|------|----------|---------|---------|
 | 4.1 | Build do Docker quebrado no CI | **Implementado** — CI/CD com GitHub Actions para backup (docker-compose.backup.yml) | Alto | Baixo |
 | 4.2 | Banco de dados exposto na rede | **Implementado** — porta 3306 não publicada no docker-compose.yml | Alto | Médio |
-| 4.3 | Backup automático do banco | **Implementado** — container Debian no Portainer, mysqldump remoto, retenção 3 meses, email via Gmail | Alto | Médio |
+| 4.3 | Backup automático do banco | **Implementado** — container Debian no Portainer, mysqldump remoto, retenção 3 meses, **email via Gmail (msmtp) funcionando** | Alto | Médio |
 | 4.4 | Validação de variáveis de ambiente | Sem validação obrigatória na inicialização | Médio | Baixo |
 
 ### Fase 5 — Qualidade de Código
@@ -266,5 +266,22 @@ docker exec inventario-backup /app/restore.sh /backup/inventario/inventario-2026
 **Erro `msmtp: /etc/msmtprc: line N: invalid argument ...` ou `unknown command ...` (código 78):** Erro de configuração do msmtp (o cliente nem conectou no SMTP). O `/etc/msmtprc` é gerado pelo `entrypoint.sh`; se persistir, o container está com imagem antiga — recrie com `pull` + `--force-recreate`. No msmtp, `tls` aceita apenas `on`/`off` (não existe `force`) e **não existe comando `debug`** no arquivo de configuração (use `logfile`; o `-d/--debug` da CLI imprime a senha em claro e não deve ser usado).
 
 **O container continua com a imagem antiga:** `docker pull` sozinho não recria o container. No Portainer, use **Pull image + Recreate** ou rode `docker-compose pull && docker-compose up -d --force-recreate`.
+
+### Exemplo de log de sucesso (email enviado)
+
+**Console / `docker exec inventario-backup /app/backup.sh`:**
+```text
+[2026-11-30 19:24:28] [INFO] === INÍCIO DO ENVIO DE EMAIL ===
+[2026-11-30 19:24:28] [INFO] Destinatário: api.plenario@gmail.com
+[2026-11-30 19:24:28] [INFO] Remetente: api.plenario@gmail.com
+[2026-11-30 19:24:28] [INFO] Servidor SMTP: smtp.gmail.com:587
+[2026-11-30 19:24:28] [INFO] Usuário SMTP: api.plenario@gmail.com
+[2026-11-30 19:24:28] [INFO] Email enviado com sucesso para api.plenario@gmail.com
+```
+
+**`/var/log/backup/msmtp.log`:**
+```text
+Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com from=api.plenario@gmail.com recipients=api.plenario@gmail.com mailsize=1234 smtpstatus=250 smtpmsg='250 2.0.0 OK  1701385468 ...' exitcode=EX_OK
+```
 
 Última atualização: 27 de novembro de 2026.
