@@ -652,6 +652,7 @@ export default function App() {
   };
 
   const whatsNewItems = [
+    'Segurança (WinAudit): mitigação de risco XSS — parser usa textContent (não innerHTML), remove tags perigosas (script, iframe, object, embed), memoryStorage (arquivo só em RAM), React auto-escaping, CSP no nginx. Testes de regressão XSS automatizados.',
     'Transferência de equipamento: tipos Interno (mesma escola) e Entre Escolas (outra unidade) com formulários específicos.',
     'Botão Recarregar: reseta o seletor de tipo de transferência ao ser clicado.',
     'Segurança: arquivos .env removidos do versionamento Git (adicionados ao .gitignore).',
