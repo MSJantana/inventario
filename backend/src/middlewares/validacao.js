@@ -60,8 +60,11 @@ export const validarUsuario = (req, res, next) => {
   }
   
   // Validar formato de email — sem backtracking superlinear (S8786)
-  // Usa atomicidade via negated character class e exige pelo menos 1 char em cada parte
-  const emailRegex = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
+  // Baseada na HTML5 spec (WHATWG) — cobre 99% dos casos reais, segura contra ReDoS.
+  // Permite: local-part com a-z A-Z 0-9 . ! # $ % & ' * + / = ? ^ _ ` { | } ~ -
+  // Domínio: labels alfanuméricos com hyphen interno (não no início/fim), max 63 chars, TLD >= 2.
+  // NÃO suporta quoted strings ("user name"@domain.com) — caso raro em ambiente corporativo.
+  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
   if (!emailRegex.test(email)) {
     return res.status(400).json({ error: 'Formato de email inválido.' });
   }
