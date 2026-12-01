@@ -1,6 +1,30 @@
 import multer from 'multer';
 import path from 'node:path';
 
+/**
+ * ⚠️ SEGURANÇA - Upload WinAudit (HTML)
+ *
+ * Este middleware aceita apenas .html/.htm gerados pelo WinAudit.
+ * Proteções contra XSS/upload malicioso:
+ *
+ * 1. memoryStorage() — arquivo NÃO é escrito em disco (apenas RAM).
+ *    Impede execução via path traversal ou serving estático.
+ *
+ * 2. fileFilter valida extensão (.html/.htm) E MIME type (text/html, etc).
+ *    Rejeita application/octet-stream sem extensão válida.
+ *
+ * 3. Limite de tamanho (WINAUDIT_MAX_MB, padrão 5MB) — evita DoS.
+ *
+ * 4. O buffer é processado pelo parserHtml.ts que remove tags perigosas
+ *    e extrai APENAS textContent (texto puro).
+ *
+ * 5. NUNCA sirva o buffer original como response HTTP (Content-Type: text/html).
+ *    Endpoints retornam apenas JSON estruturado (preview/confirmação).
+ *
+ * 6. ChromeOS CSV segue o mesmo padrão (memoryStorage + validação).
+ *
+ * Referência: AGENTS.md item 2.4 / Fase 2 — Segurança Alta
+ */
 const logEarly = (req, level, payload, msg) => {
   try {
     const logger = req.log || (typeof console !== 'undefined' ? console : null);
