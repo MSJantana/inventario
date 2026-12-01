@@ -100,17 +100,13 @@ else
     echo "AVISO: Variáveis SMTP não configuradas completamente. Email não será enviado."
 fi
 
-# Escrever o arquivo crontab
+# Escrever o arquivo crontab (system crontab com campo user)
 cat > /etc/cron.d/backup-cron << EOF
 0 2 * * * root /app/backup.sh >> /var/log/backup/cron.log 2>&1
 EOF
 
 chmod 0644 /etc/cron.d/backup-cron
-crontab /etc/cron.d/backup-cron
 
-# Inicializar o cron
-service cron start
-
-# Manter o container rodando
+# Inicializar o cron em foreground (mantém o container vivo)
 echo "Container de backup iniciado. Cron agendado para executar diariamente às 02:00."
-tail -f /var/log/backup/cron.log 2>/dev/null || tail -f /dev/null
+exec cron -f

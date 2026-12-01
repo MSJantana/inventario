@@ -38,10 +38,9 @@ COPY scripts/entrypoint.sh /app/entrypoint.sh
 # Tornar scripts executáveis
 RUN chmod +x /app/backup.sh /app/restore.sh /app/entrypoint.sh
 
-# Configurar cron
+# Configurar cron (system crontab em /etc/cron.d/ é lido automaticamente pelo cron daemon)
 COPY scripts/backup-cron /etc/cron.d/backup-cron
 RUN chmod 0644 /etc/cron.d/backup-cron
-RUN crontab /etc/cron.d/backup-cron
 
 # Variáveis de ambiente padrão
 ENV MYSQL_HOST=10.12.0.9
