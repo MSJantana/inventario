@@ -140,7 +140,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | 2.1 | Cabeçalhos de segurança HTTP | **Implementado** (HSTS, X-Frame-Options, CSP, nosniff, Referrer-Policy no nginx.conf) | Médio | Baixo |
 | 2.2 | Logout invalida sessão em todos os dispositivos | Não há `tokenVersion` por usuário; token roubado dura até 1h | Médio | Médio |
 | 2.3 | Enumeração de usuários em outros endpoints | Rotas de consulta confirmam existência sem rate limiting | Médio | Médio |
-| 2.4 | Upload de arquivos HTML (WinAudit) | Risco de XSS se arquivos forem servidos como HTML | Médio | Médio |
+| 2.4 | Upload de arquivos HTML (WinAudit) | **Mitigado** — parser usa textContent (não innerHTML), remove tags perigosas, memoryStorage (não disco), React auto-escaping, CSP no nginx. Testes de regressão XSS em `backend/tests/security/winaudit-xss.test.js`. | Médio | Médio |
 
 ### Fase 3 — Segurança Média
 
@@ -149,7 +149,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | 3.1 | Logs de consultas Prisma em desenvolvimento | **Implementado** — logging de queries removido | Médio | Baixo |
 | 3.2 | Healthcheck expõe informações internas | **Implementado** — resposta simplificada sem dbHost/dbIsDev | Baixo/Médio | Baixo |
 | 3.3 | Política de senha forte | Sem exigência de complexidade | Médio | Médio |
-| 3.4 | Upload de arquivos HTML (WinAudit) | Risco de XSS se servidos no domínio do frontend | Médio | Médio |
+| 3.4 | Upload de arquivos HTML (WinAudit) | **Mitigado** — mesmas proteções do item 2.4. Parser valida assinatura WinAudit, remove script/style/iframe/object/embed, extrai só textContent. | Médio | Médio |
 
 ### Fase 4 — DevOps e Infraestrutura
 
@@ -174,6 +174,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 |---|------|----------|---------|---------|
 | 6.1 | Não há testes automatizados | Sem testes unitários, integração ou E2E | Alto | Alto |
 | 6.2 | Não há contrato de API | **Implementado** (OpenAPI/Swagger em `/api-docs` + testes de contrato em `backend/tests/contract/`) | Médio | Médio |
+| 6.3 | Testes de regressão de segurança (XSS WinAudit) | **Implementado** — `backend/tests/security/winaudit-xss.test.js` valida que payloads XSS não vazam no parser | Médio | Baixo |
 
 ### Fase 7 — Monitoramento e Observabilidade
 

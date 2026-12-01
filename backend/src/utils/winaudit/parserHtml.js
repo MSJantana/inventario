@@ -1,6 +1,29 @@
 import { parse } from 'node-html-parser';
 import { normalizeNbsp, removeChildSafe } from '../compat.js';
 
+/**
+ * ⚠️ SEGURANÇA - NÃO ALTERAR SEM REVISÃO DE SEGURANÇA
+ *
+ * Este parser processa arquivos HTML do WinAudit (entrada não confiável).
+ * Regras de proteção contra XSS:
+ *
+ * 1. NUNCA use `innerHTML` ou `rawHtml` — use SEMPRE `textContent` (texto puro).
+ *    Atributos como onclick, onload, href="javascript:..." NÃO estão no textContent.
+ *
+ * 2. NUNCA salve o HTML bruto no banco ou sirva como arquivo estático.
+ *    O schema Prisma NÃO tem campo para HTML original (apenas dados estruturados JSON).
+ *
+ * 3. O parser roda com opções que desativam execução de scripts:
+ *    - script: false, style: false, comment: false
+ *    - Remoção explícita de script, style, link, iframe, object, embed
+ *
+ * 4. Se precisar inspecionar atributos, use `getAttribute()` e valide/sanitize.
+ *
+ * 5. Frontend (React) faz auto-escaping por padrão ao interpolar `{valor}`.
+ *    NÃO use `dangerouslySetInnerHTML` com dados extraídos.
+ *
+ * Referência: AGENTS.md item 2.4 / Fase 2 — Segurança Alta
+ */
 export const WINAUDIT_SIGNATURES = [
   'winaudit report',
   '<!-- winaudit',
