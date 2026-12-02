@@ -40,7 +40,9 @@ import errorHandler from './middlewares/errorHandler.js';
 import { setupSwagger } from './openapi/swagger-ui.js';
 const app = express();
 app.disable('x-powered-by');
-app.set('trust proxy', true);
+// Em produção, confia somente no proxy reverso imediato (nginx).
+// Em desenvolvimento, não confia em X-Forwarded-For enviado pelo cliente.
+app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV !== 'production'
     ? ['query', 'warn']
