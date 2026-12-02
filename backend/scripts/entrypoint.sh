@@ -100,9 +100,14 @@ else
     echo "AVISO: Variáveis SMTP não configuradas completamente. Email não será enviado."
 fi
 
+# Salvar variáveis de ambiente para o cron (que não herda o ambiente do container)
+# Filtrar apenas as variáveis relevantes do backup
+env | grep -E '^(MYSQL_|BACKUP_|SMTP_)' > /etc/environment
+
 # Escrever o arquivo crontab (system crontab com campo user)
+# O cron deve fazer source de /etc/environment para ter acesso às variáveis
 cat > /etc/cron.d/backup-cron << EOF
-0 2 * * * root /app/backup.sh >> /var/log/backup/cron.log 2>&1
+0 2 * * * root . /etc/environment && /app/backup.sh >> /var/log/backup/cron.log 2>&1
 EOF
 
 chmod 0644 /etc/cron.d/backup-cron
