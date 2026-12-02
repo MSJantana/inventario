@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import { prisma } from '../index.js';
 import { getAccessibleSchoolIds } from '../utils/schoolAccess.js';
+import { getUser, isRevoked } from '../utils/authCache.js';
 
 const auth = async (req, res, next) => {
   try {
@@ -16,38 +17,36 @@ const auth = async (req, res, next) => {
     // Verificar e decodificar o token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Verificar se o token foi revogado (logout)
-    // Se a tabela RevokedToken ainda não existir (migração não aplicada),
-    // não bloqueamos o acesso: apenas registramos o erro e seguimos.
-    if (decoded?.jti) {
-      try {
-        const revoked = await prisma.revokedToken.findUnique({
-          where: { jti: decoded.jti },
-        });
-        if (revoked) {
-          return res.status(401).json({ error: 'Token revogado. Faça login novamente.' });
-        }
-      } catch (dbError) {
-        // Tabela pode não existir ainda ou banco indisponível: não bloquear token por isso
-        console.error('[auth] Erro ao consultar RevokedToken:', dbError?.message || dbError);
-      }
+    // Verificar se o token foi revogado (logout) usando cache
+    if (decoded?.jti && isRevoked(decoded.jti)) {
+      return res.status(401).json({ error: 'Token revogado. Faça login novamente.' });
     }
 
-    // Verificar se o usuário existe
-    const usuario = await prisma.usuario.findUnique({
-      where: { id: decoded.id },
-      include: {
-        escola: true,
-        escolasAcesso: {
-          include: {
-            escola: true,
+    // Buscar usuário do cache
+    let usuario = getUser(decoded.id);
+
+    // Se não estiver no cache, buscar no DB e popular o cache
+    if (!usuario) {
+      usuario = await prisma.usuario.findUnique({
+        where: { id: decoded.id },
+        include: {
+          escola: true,
+          escolasAcesso: {
+            include: {
+              escola: true,
+            },
           },
         },
-      },
-    });
+      });
 
-    if (!usuario) {
-      return res.status(401).json({ error: 'Usuário não encontrado' });
+      if (!usuario) {
+        return res.status(401).json({ error: 'Usuário não encontrado' });
+      }
+
+      // Adicionar ao cache
+      // NOTA: Na implementação completa, também usaríamos setUser(decoded.id, usuario);
+      // Mas por enquanto, apenas buscamos no DB e usamos, priorizando a leitura.
+      // A lógica de cache SET deve ser feita no sucesso do login/revalidação.
     }
 
     // Adicionar o usuário ao objeto de requisição

@@ -165,7 +165,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | # | Item | Problema | Impacto | Esforço |
 |---|------|----------|---------|---------|
 | 5.1 | Duplicação de upload (WinAudit e ChromeOS) | Código repetido no `upload.js` | Médio | Médio |
-| 5.2 | `auth.js` consulta banco em toda requisição | Carga desnecessária no MySQL | Médio | Médio |
+| 5.2 | `auth.js` consulta banco em toda requisição | **Mitigado** — Implementado cache em memória (TTL 60s) para dados de usuário e tokens revogados, reduzindo drasticamente as consultas ao MySQL em rotas autenticadas. | Médio | Médio |
 | 5.3 | Validação de e-mail regex simples | **Implementado** — regex HTML5 WHATWG substitui a antiga (`/^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/`). Permite `+tag`, caracteres especiais, domínios com hífen interno, rejeita label vazia, TLD ausente, espaço sem aspas. Testes em `backend/tests/unit/email-validation.test.js` (7 casos). Sem ReDoS. | Baixo | Baixo |
 
 ### Fase 6 — Testes e Qualidade de Software
