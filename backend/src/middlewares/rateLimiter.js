@@ -7,7 +7,6 @@ export const loginLimiter = rateLimit({
   message: { error: 'Muitas tentativas de login. Tente novamente em 1 minuto.' },
   standardHeaders: true,
   legacyHeaders: false,
-  trustProxy: true,
 });
 
 // Limite para solicitações de recuperação de senha
@@ -18,5 +17,4 @@ export const passwordRecoveryLimiter = rateLimit({
   message: { error: 'Muitas solicitações de recuperação de senha. Tente novamente em 1 minuto.' },
   standardHeaders: true,
   legacyHeaders: false,
-  trustProxy: true,
 });
