@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { enviarEmailRecuperacaoSenha } from '../utils/emailService.js';
 import { normalizeAdditionalSchoolIds } from '../utils/schoolAccess.js';
+import { setUser } from '../utils/authCache.js';
 
 const usuarioInclude = {
   escola: true,
@@ -393,6 +394,9 @@ export const login = async (req, res, next) => {
     const expiresIn = process.env.JWT_EXPIRES_IN || '1h';
 
     const token = jwt.sign(payload, secret, { expiresIn });
+
+    // Cache o usuário autenticado para evitar consultas repetidas ao DB
+    setUser(usuario.id, usuario);
 
     res.json({
       token,
