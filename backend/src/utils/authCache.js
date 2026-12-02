@@ -2,8 +2,7 @@
 
 /**
  * Cache em memória para dados de usuário e tokens revogados.
- * Utiliza Map/Set simples e verifica TTL na leitura,
- * pois timers (setTimeout) não estão disponíveis no ambiente Code Mode.
+ * Utiliza Map/Set simples e verifica TTL na leitura.
  */
 
 const USER_TTL_MS = 60 * 1000; // 60 segundos
@@ -20,7 +19,7 @@ const revokedTokens = new Set();
  * @param {string} userId - ID do usuário.
  * @returns {object | null} Dados do usuário ou null se expirado/não encontrado.
  */
-const getUser = (userId) => {
+export const getUser = (userId) => {
   const entry = userCache.get(userId);
   if (!entry || entry.expiresAt < Date.now()) {
     if (entry) userCache.delete(userId); // Limpa se expirou
@@ -34,7 +33,7 @@ const getUser = (userId) => {
  * @param {string} userId - ID do usuário.
  * @param {object} userData - Dados do usuário.
  */
-const setUser = (userId, userData) => {
+export const setUser = (userId, userData) => {
   userCache.set(userId, {
     data: userData,
     expiresAt: Date.now() + USER_TTL_MS,
@@ -45,7 +44,7 @@ const setUser = (userId, userData) => {
  * Invalida o usuário no cache (usado no logout/mudança de senha).
  * @param {string} userId - ID do usuário.
  */
-const invalidateUser = (userId) => {
+export const invalidateUser = (userId) => {
   userCache.delete(userId);
 };
 
@@ -54,7 +53,7 @@ const invalidateUser = (userId) => {
  * @param {string} jti - JWT ID.
  * @returns {boolean} Verdadeiro se revogado.
  */
-const isRevoked = (jti) => {
+export const isRevoked = (jti) => {
   // Note: Aqui não implementamos um TTL periódico para o Set,
   // mas para simplicidade, assumimos que a remoção deve ocorrer via lógica de negócio
   // ou que o token expirará em 1h de qualquer forma.
@@ -65,15 +64,7 @@ const isRevoked = (jti) => {
  * Adiciona o JTI à lista de revogados.
  * @param {string} jti - JWT ID.
  */
-const revokeToken = (jti) => {
+export const revokeToken = (jti) => {
   revokedTokens.add(jti);
   // Em um ambiente real, um worker limparia tokens revogados após REVOKED_TOKEN_TTL_MS
-};
-
-module.exports = {
-  getUser,
-  setUser,
-  invalidateUser,
-  isRevoked,
-  revokeToken,
 };
