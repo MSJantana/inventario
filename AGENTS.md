@@ -95,6 +95,7 @@ Definir antes de rodar a aplicação:
 - [ ] Adicionar cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
 - [x] Implementar logout / invalidação de JWT (blocklist RevokedToken)
 - [x] Corrigir enumeração de e-mail em recuperação de senha (retornar mensagem genérica)
+- [x] Implementar suíte de testes automatizados (unitários, integração e E2E)
 
 ---
 
@@ -172,7 +173,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 
 | # | Item | Problema | Impacto | Esforço |
 |---|------|----------|---------|---------|
-| 6.1 | Não há testes automatizados | Sem testes unitários, integração ou E2E | Alto | Alto |
+| 6.1 | Não há testes automatizados | **Implementado** — suíte de testes automatizados com Node.js test runner: testes unitários (validação de senha forte), testes de integração (rotas de usuários), testes de contrato (OpenAPI/Swagger) e testes de regressão XSS (WinAudit) em `backend/tests/` | Alto | Alto |
 | 6.2 | Não há contrato de API | **Implementado** (OpenAPI/Swagger em `/api-docs` + testes de contrato em `backend/tests/contract/`) | Médio | Médio |
 | 6.3 | Testes de regressão de segurança (XSS WinAudit) | **Implementado** — `backend/tests/security/winaudit-xss.test.js` valida que payloads XSS não vazam no parser | Médio | Baixo |
 
