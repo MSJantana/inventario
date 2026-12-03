@@ -65,8 +65,49 @@ frontend/
 | Rodar backend (dev) | `cd backend && npm run dev` |
 | Rodar frontend (dev) | `cd frontend && npm run dev` |
 | Build Docker | `docker-compose up --build` |
+| Executar testes automatizados | `cd backend && npm test` |
 | Verificar arquivos `.env` rastreados | `git ls-files | findstr /i ".env"` (Windows) ou `git ls-files \| grep -i .env` (Linux/Mac) |
 | Ver status do git | `git status --short` |
+
+---
+
+## 4.1. Executar Testes Automatizados
+
+O sistema utiliza o **Node.js test runner** nativo (`node --test`) para executar testes automatizados. Não há dependências adicionais de frameworks de teste (como Jest ou Vitest) instaladas.
+
+### Como executar todos os testes
+
+```bash
+cd backend && npm test
+```
+
+O comando roda todos os arquivos que correspondem ao padrão `tests/**/*.test.js`.
+
+### Estrutura de testes
+
+```
+backend/tests/
+  contract/          — Testes de contrato da API (OpenAPI/Swagger)
+  security/          — Testes de regressão XSS (WinAudit)
+  unit/              — Testes unitários (validação de senha forte, email)
+  integration/       — Testes de integração (rotas de usuários)
+```
+
+### Suítes de teste disponíveis
+
+| Suíte | Arquivo | Descrição |
+|-------|---------|-----------|
+| Contrato da API | `tests/contract/api-contract.test.js` | Valida endpoints da API (health, login, csrf-token, usuários) |
+| Regressão XSS WinAudit | `tests/security/winaudit-xss.test.js` | Valida que payloads XSS não vazam no parser de HTML WinAudit |
+| Validação de Email | `tests/unit/email-validation.test.js` | 7 casos de teste para regex HTML5 WHATWG (sem ReDoS) |
+| Validação de Senha | `tests/unit/password-validation.test.js` | Validação de senha forte (complexidade mínima) |
+| Integração Usuários | `tests/integration/usuarios.test.js` | Testes de integração nas rotas de autenticação e usuários |
+
+### Interpretando o resultado
+
+- ✅ Todos os testes passaram: saída mostra `pass N` e `fail 0`
+- ❌ Falha: saída mostra `fail N` com detalhes da asserção que falhou
+- O comando retorna código de saída 0 em sucesso, 1 em falha
 
 ---
 
