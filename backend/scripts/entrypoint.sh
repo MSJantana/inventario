@@ -101,8 +101,8 @@ else
 fi
 
 # Salvar variáveis de ambiente para o cron (que não herda o ambiente do container)
-# Filtrar apenas as variáveis relevantes do backup
-env | grep -E '^(MYSQL_|BACKUP_|SMTP_)' > /etc/environment
+# Filtrar apenas as variáveis relevantes do backup (incluindo fuso horário)
+env | grep -E '^(MYSQL_|BACKUP_|SMTP_|TZ_)' > /etc/environment
 
 # Escrever o arquivo crontab (system crontab com campo user)
 # O cron deve fazer source de /etc/environment para ter acesso às variáveis
