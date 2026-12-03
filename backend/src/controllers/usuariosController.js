@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import { enviarEmailRecuperacaoSenha } from '../utils/emailService.js';
 import { normalizeAdditionalSchoolIds } from '../utils/schoolAccess.js';
 import { setUser } from '../utils/authCache.js';
+import { isStrongPassword } from '../utils/password.js';
 
 const usuarioInclude = {
   escola: true,
@@ -132,6 +133,17 @@ export const redefinirSenha = async (req, res, next) => {
   try {
     const { token, novaSenha } = req.body;
 
+    if (!token || !novaSenha) {
+      return res.status(400).json({ error: 'Token e nova senha são obrigatórios.' });
+    }
+
+    // Validação de senha forte
+    if (!isStrongPassword(novaSenha)) {
+      return res.status(400).json({
+        error: 'Senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.',
+      });
+    }
+
     // Buscar usuário com o token válido
     const usuario = await prisma.usuario.findFirst({
       where: {
@@ -203,6 +215,13 @@ export const criarUsuario = async (req, res, next) => {
 
     if (usuarioExistente) {
       return res.status(400).json({ error: 'Email já cadastrado' });
+    }
+
+    // Validação de senha forte
+    if (!senha || !isStrongPassword(senha)) {
+      return res.status(400).json({
+        error: 'Senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.',
+      });
     }
 
     // Hash da senha

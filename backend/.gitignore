@@ -46,7 +46,6 @@ out/
 temp/
 *.tmp
 *.temp
-tests/
 *_temp.mjs
 *_temp.js
 smoke_*.mjs
