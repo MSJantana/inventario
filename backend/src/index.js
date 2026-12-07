@@ -19,6 +19,35 @@ if (isDevelopmentMode) {
   dotenv.config({ path: devEnvPath, override: true });
 }
 
+// Validação de Variáveis de Ambiente Obrigatórias (Item 4.4)
+// Falha rapidamente na inicialização se alguma variável crítica estiver faltando,
+// evitando que o serviço suba com configuração incompleta.
+const requiredEnvVars = [
+  'DATABASE_URL',
+  'JWT_SECRET',
+  'CSRF_SECRET',
+  'CORS_ALLOWED_ORIGINS',
+  'APP_PUBLIC_URL',
+  'EMAIL_HOST',
+  'EMAIL_PORT',
+  'EMAIL_USER',
+  'EMAIL_PASSWORD',
+  'EMAIL_FROM',
+  'WINAUDIT_MAX_MB',
+  'PORT',
+  'NODE_ENV',
+];
+
+const missingEnvVars = requiredEnvVars.filter((v) => !process.env[v]);
+
+if (missingEnvVars.length > 0) {
+  throw new Error(
+    `Variáveis de ambiente obrigatórias não configuradas: ${missingEnvVars.join(
+      ', ',
+    )}. Consulte a seção "Variáveis de ambiente obrigatórias" no AGENTS.md.`
+  );
+}
+
 import express from 'express';
 import cors from 'cors';
 import { PrismaClient } from '@prisma/client';
