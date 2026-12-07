@@ -130,13 +130,14 @@ Definir antes de rodar a aplicação:
 ## 6. Pendências conhecidas (roadmap de segurança)
 
 - [x] Remover `.env-dev` do histórico — **feito** (arquivo removido do índice e histórico reescrito)
-- [ ] Rotacionar segredos expostos anteriormente (JWT_SECRET, CSRF_SECRET, senhas de banco e SMTP)
+- [x] Rotacionar segredos expostos anteriormente (JWT_SECRET, CSRF_SECRET, senhas de banco e SMTP)
 - [x] Adicionar rate limiting em `/login` e `/recuperar-senha`
 - [ ] Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite`
-- [ ] Adicionar cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
+- [x] Adicionar cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
 - [x] Implementar logout / invalidação de JWT (blocklist RevokedToken)
 - [x] Corrigir enumeração de e-mail em recuperação de senha (retornar mensagem genérica)
 - [x] Implementar suíte de testes automatizados (unitários, integração e E2E)
+- [x] Validar variáveis de ambiente obrigatórias na inicialização
 
 ---
 
@@ -200,7 +201,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | 4.1 | Build do Docker quebrado no CI | **Implementado** — CI/CD com GitHub Actions para backup (docker-compose.backup.yml) | Alto | Baixo |
 | 4.2 | Banco de dados exposto na rede | **Implementado** — porta 3306 não publicada no docker-compose.yml | Alto | Médio |
 | 4.3 | Backup automático do banco | **Implementado** — container Debian no Portainer, mysqldump remoto, retenção 3 meses, **email via Gmail (msmtp) funcionando** | Alto | Médio |
-| 4.4 | Validação de variáveis de ambiente | Sem validação obrigatória na inicialização | Médio | Baixo |
+| 4.4 | Validação de variáveis de ambiente | **Implementado** — validação obrigatória na inicialização em `src/index.js`. Falha rapidamente se alguma variável crítica (DATABASE_URL, JWT_SECRET, CSRF_SECRET, CORS_ALLOWED_ORIGINS, APP_PUBLIC_URL, EMAIL_*, WINAUDIT_MAX_MB, PORT, NODE_ENV) estiver faltando. | Médio | Baixo |
 
 ### Fase 5 — Qualidade de Código
 
