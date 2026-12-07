@@ -26,16 +26,12 @@ const requiredEnvVars = [
   'DATABASE_URL',
   'JWT_SECRET',
   'CSRF_SECRET',
-  'CORS_ALLOWED_ORIGINS',
   'APP_PUBLIC_URL',
   'EMAIL_HOST',
   'EMAIL_PORT',
   'EMAIL_USER',
   'EMAIL_PASSWORD',
   'EMAIL_FROM',
-  'WINAUDIT_MAX_MB',
-  'PORT',
-  'NODE_ENV',
 ];
 
 const missingEnvVars = requiredEnvVars.filter((v) => !process.env[v]);
