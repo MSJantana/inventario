@@ -622,9 +622,9 @@ export const estornarMovimentacao = async (movimentacaoId, motivo, usuario, opco
     tipoMovimento: 'AJUSTE',
     escolaId: equipamentoAtual.escolaId ?? null,
     origem: mov.destino ?? null,
-    destino: mov.origem ?? null,
+    destino: mov.origem ?? 'Origem não registrada',
     dataMovimento: new Date(),
-    observacoes: 'ESTORNO de Mov. #' + mov.id + ' (' + mov.tipoMovimento + ') - ' + String(motivo).trim(),
+    observacoes: 'Estorno da movimentação #' + mov.id.substring(0, 8) + ' (' + mov.tipoMovimento + ') - ' + String(motivo).trim(),
     motivoEstorno: String(motivo).trim(),
   };
 
@@ -752,6 +752,13 @@ export const criarTransferencia = async (body, usuario) => {
   // Como o formulário entre escolas envia o ID da escola, preencher esse campo
   // com o nome garante que o destino também fique visível na tabela/histórico.
   if (!dados.destino && escolaDestino.nome) dados.destino = escolaDestino.nome;
+  // Garantir que a origem contenha o nome da escola atual do equipamento
+  if (!dados.origem) {
+    const equipamentoAtual = await prisma.equipamento.findUnique({ where: { id: dados.equipamentoId } });
+    if (equipamentoAtual) {
+      dados.origem = equipamentoAtual.escola?.nome ?? equipamentoAtual.localizacao ?? null;
+    }
+  }
   return criarMovimentacao(dados, usuario);
 };
 export const criarFormatacao = async (body, usuario) => {
