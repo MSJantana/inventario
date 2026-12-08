@@ -453,6 +453,7 @@ type ContextoBasePayload = {
   destino: string
   data: string
   descricao: string
+  escolasDisponiveis?: EscolaOption[]
 }
 
 const montarPayloadManutencaoEnvio = (ctx: ContextoBasePayload & { f: FormManutencaoEnvio }): ResultadoPayload => {
@@ -630,7 +631,7 @@ const montarPayloadTransferencia = (ctx: ContextoBasePayload & { f: FormTransfer
   }
   // Buscar nome da escola selecionada para preencher o campo textual 'destino'
   const escolaDestinoNome = f.tipo === 'ENTRE_ESCOLAS'
-    ? (ctx.escolasDisponiveis?.find((e) => e.id === f.escolaIdDestino)?.nome || '')
+    ? (ctx.escolasDisponiveis?.find((e: EscolaOption) => e.id === f.escolaIdDestino)?.nome || '')
     : ''
   return {
     ok: true,
@@ -777,6 +778,7 @@ type ContextoMontagem = ContextoBasePayload & {
   ajusteDirty: boolean
   snapshotAjuste: SnapshotAjusteEquipamento | null
   ajusteEquip: SnapshotAjusteEquipamento
+  escolasDisponiveis: EscolaOption[]
 }
 
 type ResultadoMontagem =
@@ -806,7 +808,7 @@ const montarPayloadPorTipo = (opcao: OpcaoTipoFormulario, ctx: ContextoMontagem)
       return r.ok ? { tipo: 'ok', payload: r.payload } : { tipo: 'falha', mensagem: r.falha }
     }
     case 'TRANSFERENCIA': {
-      const r = montarPayloadTransferencia({ ...base, f: ctx.formTransferencia, escolasDisponiveis })
+      const r = montarPayloadTransferencia({ ...base, f: ctx.formTransferencia, escolasDisponiveis: ctx.escolasDisponiveis })
       return r.ok ? { tipo: 'ok', payload: r.payload } : { tipo: 'falha', mensagem: r.falha }
     }
     case 'DOACAO': {
@@ -881,6 +883,22 @@ export default function MovimentacoesPage() {
   const [tipoTransferencia, setTipoTransferencia] = useState<TipoTransferencia>(null)
   const [doacaoStep, setDoacaoStep] = useState<1 | 2>(1)
   const [countdownDoacao, setCountdownDoacao] = useState<number>(3)
+
+  const escolasDisponiveis = useMemo(() => {
+    const merged = new Map<string, EscolaOption>()
+    escolas.forEach((escola) => {
+      merged.set(escola.id, escola)
+    })
+    lista.forEach((mov) => {
+      if (mov.escolaId && mov.escola?.nome && !merged.has(mov.escolaId)) {
+        merged.set(mov.escolaId, {
+          id: mov.escolaId,
+          nome: mov.escola.nome,
+        })
+      }
+    })
+    return Array.from(merged.values()).sort((a, b) => a.nome.localeCompare(b.nome))
+  }, [escolas, lista])
 
   const [opcaoTipoSelecionada, setOpcaoTipoSelecionada] = useState<OpcaoTipoFormulario | undefined>(() => TIPOS_FORMULARIO.find(t => t.value === 'ENTRADA'))
   const role = (localStorage.getItem('userRole') as 'ADMIN' | 'GESTOR' | 'TECNICO' | 'USUARIO') || 'USUARIO'
@@ -1096,22 +1114,6 @@ export default function MovimentacoesPage() {
     }
   }, [equipamentosElegiveisParaTipo, equipamentoId])
 
-  const escolasDisponiveis = useMemo(() => {
-    const merged = new Map<string, EscolaOption>()
-    escolas.forEach((escola) => {
-      merged.set(escola.id, escola)
-    })
-    lista.forEach((mov) => {
-      if (mov.escolaId && mov.escola?.nome && !merged.has(mov.escolaId)) {
-        merged.set(mov.escolaId, {
-          id: mov.escolaId,
-          nome: mov.escola.nome,
-        })
-      }
-    })
-    return Array.from(merged.values()).sort((a, b) => a.nome.localeCompare(b.nome))
-  }, [escolas, lista])
-
   const extrairSnapshotAjuste = useCallback((idEquip: string): SnapshotAjusteEquipamento | null => {
     if (!idEquip) return null
     const eqOp = equipamentos.find((eq) => eq.id === idEquip) || (null as EquipamentoOption | null)
@@ -1289,6 +1291,7 @@ export default function MovimentacoesPage() {
       ajusteDirty,
       snapshotAjuste,
       ajusteEquip,
+      escolasDisponiveis,
     }
     const resultado = montarPayloadPorTipo(opcao, ctxMontagem)
     if (resultado.tipo === 'falha') {
