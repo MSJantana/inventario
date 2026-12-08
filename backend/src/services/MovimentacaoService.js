@@ -729,6 +729,14 @@ export const criarTransferencia = async (body, usuario) => {
   dados.tipoMovimento = 'TRANSFERENCIA';
   const prisma = getPrisma();
 
+  // A tela envia o destino nos dois campos; aceitar também o campo aninhado
+  // evita registrar a escola de origem quando um cliente envia apenas
+  // transferencia.escolaIdDestino.
+  const escolaIdDestino = dados.transferencia?.escolaIdDestino
+    ? String(dados.transferencia.escolaIdDestino).trim()
+    : '';
+  if (escolaIdDestino) dados.escolaId = escolaIdDestino;
+
   // Transferência INTERNA: escolaId não informado → mantém a escola atual do equipamento
   if (!dados.escolaId) {
     const equipamento = await prisma.equipamento.findUnique({ where: { id: dados.equipamentoId } });
@@ -740,6 +748,10 @@ export const criarTransferencia = async (body, usuario) => {
   // Transferência ENTRE ESCOLAS: validar que a escola de destino existe
   const escolaDestino = await prisma.escola.findUnique({ where: { id: dados.escolaId } });
   if (!escolaDestino) throw classErrorApp('Escola de destino não encontrada.', 404);
+  // A listagem mostra a coluna "Destino" pelo campo textual Movimentacao.destino.
+  // Como o formulário entre escolas envia o ID da escola, preencher esse campo
+  // com o nome garante que o destino também fique visível na tabela/histórico.
+  if (!dados.destino && escolaDestino.nome) dados.destino = escolaDestino.nome;
   return criarMovimentacao(dados, usuario);
 };
 export const criarFormatacao = async (body, usuario) => {

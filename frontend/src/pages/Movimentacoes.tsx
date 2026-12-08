@@ -628,6 +628,10 @@ const montarPayloadTransferencia = (ctx: ContextoBasePayload & { f: FormTransfer
   if (f.tipo === 'ENTRE_ESCOLAS' && !f.escolaIdDestino) {
     return { ok: false, falha: 'Selecione a escola de destino' }
   }
+  // Buscar nome da escola selecionada para preencher o campo textual 'destino'
+  const escolaDestinoNome = f.tipo === 'ENTRE_ESCOLAS'
+    ? (ctx.escolasDisponiveis?.find((e) => e.id === f.escolaIdDestino)?.nome || '')
+    : ''
   return {
     ok: true,
     payload: {
@@ -635,7 +639,7 @@ const montarPayloadTransferencia = (ctx: ContextoBasePayload & { f: FormTransfer
       tipoMovimento: 'TRANSFERENCIA',
       dataMovimento: ctx.data ? new Date(ctx.data).toISOString() : new Date().toISOString(),
       origem: naoVazio(ctx.origem),
-      destino: f.tipo === 'INTERNA' ? naoVazio(f.destino) : naoVazio(ctx.destino),
+      destino: f.tipo === 'INTERNA' ? naoVazio(f.destino) : (naoVazio(ctx.destino) || naoVazio(escolaDestinoNome)),
       observacoes: naoVazio(ctx.descricao),
       escolaId: f.tipo === 'ENTRE_ESCOLAS' ? f.escolaIdDestino : undefined,
       transferencia: f.tipo === 'ENTRE_ESCOLAS'
@@ -802,7 +806,7 @@ const montarPayloadPorTipo = (opcao: OpcaoTipoFormulario, ctx: ContextoMontagem)
       return r.ok ? { tipo: 'ok', payload: r.payload } : { tipo: 'falha', mensagem: r.falha }
     }
     case 'TRANSFERENCIA': {
-      const r = montarPayloadTransferencia({ ...base, f: ctx.formTransferencia })
+      const r = montarPayloadTransferencia({ ...base, f: ctx.formTransferencia, escolasDisponiveis })
       return r.ok ? { tipo: 'ok', payload: r.payload } : { tipo: 'falha', mensagem: r.falha }
     }
     case 'DOACAO': {
