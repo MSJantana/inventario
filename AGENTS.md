@@ -259,12 +259,14 @@ As variáveis de ambiente devem ser injetadas diretamente na interface do Portai
 | `SMTP_HOST` | `smtp.gmail.com` | Servidor SMTP |
 | `SMTP_PORT` | `587` | Porta SMTP |
 | `SMTP_USER` | `api.plenario@gmail.com` | Email remetente |
-| `SMTP_PASSWORD` | `***REMOVED***` | Senha de app do Gmail (16 chars, entre aspas) |
+| `SMTP_PASSWORD` | `sua-senha-de-app-do-google` | Senha de app do Gmail (16 chars, entre aspas) — **nunca commitar o valor real** |
 | `SMTP_FROM` | `api.plenario@gmail.com` | Email de origem |
 | `SMTP_TO` | `api.plenario@gmail.com` | Email de destino dos alertas |
 | `SMTP_TLS` | `true` | Usar TLS/STARTTLS (padrão: true) |
 
 > **Importante:** O `docker-compose.backup.yml` usa interpolação `${VAR}` para as variáveis SMTP obrigatórias (`SMTP_USER`, `SMTP_PASSWORD`, `SMTP_TO` com `:?`). O deploy falha se faltar alguma. Defina todas na seção **Environment variables** da stack no Portainer.
+
+> **Segurança:** nunca grave senhas, tokens ou chaves reais neste repositório — este arquivo é versionado. Use apenas placeholders (`sua-senha-de-app-do-google`) e mantenha o valor verdadeiro exclusivamente nas variáveis de ambiente do Portainer. Se um segredo for exposto em commit, **revogue-o imediatamente** (Gmail: https://myaccount.google.com/apppasswords), gere outro e atualize o ambiente; remover o texto do arquivo não invalida a credencial vazada.
 
 ### Passos para Deploy
 
