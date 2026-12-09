@@ -1,7 +1,14 @@
 import jwt from 'jsonwebtoken';
 import { prisma } from '../index.js';
 import { getAccessibleSchoolIds } from '../utils/schoolAccess.js';
-import { getUser, isRevoked } from '../utils/authCache.js';
+import {
+  getUser,
+  isRevoked,
+  revokeToken,
+  wasRecentlyChecked,
+  markChecked,
+} from '../utils/authCache.js';
+import { logger } from '../utils/logger.js';
 
 const auth = async (req, res, next) => {
   try {
@@ -17,9 +24,32 @@ const auth = async (req, res, next) => {
     // Verificar e decodificar o token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // Verificar se o token foi revogado (logout) usando cache
-    if (decoded?.jti && isRevoked(decoded.jti)) {
-      return res.status(401).json({ error: 'Token revogado. Faça login novamente.' });
+    // Verificar se o token foi revogado (logout).
+    if (decoded?.jti) {
+      if (isRevoked(decoded.jti)) {
+        return res.status(401).json({ error: 'Token revogado. Faça login novamente.' });
+      }
+
+      // Cache miss: confirma no banco (fonte de verdade). O resultado negativo
+      // fica em cache por REVOKED_CHECK_TTL_MS para não consultar a cada request.
+      if (!wasRecentlyChecked(decoded.jti)) {
+        try {
+          const revoked = await prisma.revokedToken.findUnique({
+            where: { jti: decoded.jti },
+            select: { expiresAt: true },
+          });
+
+          if (revoked) {
+            revokeToken(decoded.jti, revoked.expiresAt.getTime());
+            return res.status(401).json({ error: 'Token revogado. Faça login novamente.' });
+          }
+
+          markChecked(decoded.jti);
+        } catch (err) {
+          logger.error({ err }, '[auth] falha ao consultar blocklist de tokens');
+          return res.status(503).json({ error: 'Serviço temporariamente indisponível' });
+        }
+      }
     }
 
     // Buscar usuário do cache
@@ -44,9 +74,7 @@ const auth = async (req, res, next) => {
       }
 
       // Adicionar ao cache
-      // NOTA: Na implementação completa, também usaríamos setUser(decoded.id, usuario);
-      // Mas por enquanto, apenas buscamos no DB e usamos, priorizando a leitura.
-      // A lógica de cache SET deve ser feita no sucesso do login/revalidação.
+      // (o login já popula o cache via setUser; aqui cobrimos cache miss/restart)
     }
 
     // Adicionar o usuário ao objeto de requisição

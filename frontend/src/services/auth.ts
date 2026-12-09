@@ -105,18 +105,18 @@ export function consumeSessionExpiredFlag(): boolean {
 export function clearAuthStorage(): void {
   try {
     localStorage.removeItem('authToken');
-    localStorage.removeItem('apiBaseUrl');
     localStorage.removeItem('userName');
     localStorage.removeItem('userEmail');
     localStorage.removeItem('userRole');
     localStorage.removeItem('userEscolaNome');
+    // apiBaseUrl é configuração do ambiente, não dado de sessão: preservar.
   } catch {
     /* ignore storage errors */
   }
 }
 
-export async function getCsrfToken(): Promise<string | null> {
-  const token = getAuthToken();
+export async function getCsrfToken(tokenOverride?: string): Promise<string | null> {
+  const token = tokenOverride ?? getAuthToken();
   if (!token) return null;
 
   try {
@@ -141,16 +141,21 @@ export async function getCsrfToken(): Promise<string | null> {
   }
 }
 
-export async function logout(): Promise<{ ok: boolean; error?: string }> {
-  const token = getAuthToken();
+export async function logout(tokenOverride?: string): Promise<{ ok: boolean; error?: string }> {
+  const token = tokenOverride ?? getAuthToken();
+
+  // Limpa o estado local imediatamente. O token capturado acima é usado para
+  // revogar a sessão no backend, sem depender do localStorage (evita corrida
+  // com um novo login enquanto a requisição está em andamento).
+  clearAuthStorage();
+
   if (!token) {
-    clearAuthStorage();
     return { ok: true };
   }
 
   let csrfToken: string | null = null;
   try {
-    csrfToken = await getCsrfToken();
+    csrfToken = await getCsrfToken(token);
   } catch {
     /* ignore falha ao obter CSRF; ainda tentamos o logout */
   }
@@ -172,18 +177,16 @@ export async function logout(): Promise<{ ok: boolean; error?: string }> {
     const resp = await fetch(logoutUrl, {
       method: 'POST',
       headers,
+      keepalive: true,
+      signal: AbortSignal.timeout(8000),
     });
 
-    // Mesmo que o backend retorne erro (ex: token já revogado),
-    // limpamos o storage local para forçar novo login.
-    clearAuthStorage();
-
+    // O storage já foi limpo no início; aqui só reportamos o resultado do backend.
     if (!resp.ok) {
       return { ok: false, error: `HTTP ${resp.status}` };
     }
     return { ok: true };
   } catch (err) {
-    clearAuthStorage();
     return { ok: false, error: String(err) };
   }
 }

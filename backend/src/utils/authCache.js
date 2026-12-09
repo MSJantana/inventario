@@ -2,17 +2,23 @@
 
 /**
  * Cache em memória para dados de usuário e tokens revogados.
- * Utiliza Map/Set simples e verifica TTL na leitura.
+ * Utiliza Map com TTL verificado na leitura.
  */
 
 const USER_TTL_MS = 60 * 1000; // 60 segundos
 const REVOKED_TOKEN_TTL_MS = 1 * 60 * 60 * 1000; // 1 hora
+const parsedCheckTtl = Number.parseInt(process.env.REVOKED_CHECK_TTL_MS || '30000', 10);
+const REVOKED_CHECK_TTL_MS =
+  Number.isFinite(parsedCheckTtl) && parsedCheckTtl >= 0 ? parsedCheckTtl : 30000;
 
 /** @type {Map<string, { data: object, expiresAt: number }>} */
 const userCache = new Map();
 
-/** @type {Set<string>} */
-const revokedTokens = new Set();
+/** @type {Map<string, number>} jti -> expiresAt (ms) */
+const revokedTokens = new Map();
+
+/** @type {Map<string, number>} jti -> verificadoEm (ms) */
+const checkedTokens = new Map();
 
 /**
  * Obtém o usuário do cache, verificando o TTL.
@@ -50,21 +56,66 @@ export const invalidateUser = (userId) => {
 
 /**
  * Verifica se um JTI está na lista de tokens revogados.
+ * A entrada é removida automaticamente quando o token expira.
  * @param {string} jti - JWT ID.
- * @returns {boolean} Verdadeiro se revogado.
+ * @param {number} [now] - Timestamp atual (injetável para testes).
+ * @returns {boolean} Verdadeiro se revogado e ainda não expirado.
  */
-export const isRevoked = (jti) => {
-  // Note: Aqui não implementamos um TTL periódico para o Set,
-  // mas para simplicidade, assumimos que a remoção deve ocorrer via lógica de negócio
-  // ou que o token expirará em 1h de qualquer forma.
-  return revokedTokens.has(jti);
+export const isRevoked = (jti, now = Date.now()) => {
+  const expiresAt = revokedTokens.get(jti);
+  if (!expiresAt) return false;
+  if (expiresAt <= now) {
+    revokedTokens.delete(jti);
+    return false;
+  }
+  return true;
 };
 
 /**
- * Adiciona o JTI à lista de revogados.
+ * Adiciona o JTI à lista de revogados até a expiração natural do token.
  * @param {string} jti - JWT ID.
+ * @param {number} [expiresAtMs] - Expiração em ms (padrão: 1h).
  */
-export const revokeToken = (jti) => {
-  revokedTokens.add(jti);
-  // Em um ambiente real, um worker limparia tokens revogados após REVOKED_TOKEN_TTL_MS
+export const revokeToken = (jti, expiresAtMs = Date.now() + REVOKED_TOKEN_TTL_MS) => {
+  revokedTokens.set(jti, expiresAtMs);
+  checkedTokens.delete(jti);
 };
+
+/**
+ * Indica se o JTI já foi consultado no banco recentemente (cache negativo).
+ * Evita um SELECT por requisição para tokens válidos.
+ * @param {string} jti - JWT ID.
+ * @param {number} [now] - Timestamp atual (injetável para testes).
+ * @returns {boolean} Verdadeiro se a consulta ainda está dentro do TTL.
+ */
+export const wasRecentlyChecked = (jti, now = Date.now()) => {
+  const checkedAt = checkedTokens.get(jti);
+  if (!checkedAt) return false;
+  if (now - checkedAt > REVOKED_CHECK_TTL_MS) {
+    checkedTokens.delete(jti);
+    return false;
+  }
+  return true;
+};
+
+/**
+ * Marca o JTI como consultado no banco (cache negativo).
+ * @param {string} jti - JWT ID.
+ * @param {number} [now] - Timestamp atual (injetável para testes).
+ */
+export const markChecked = (jti, now = Date.now()) => {
+  checkedTokens.set(jti, now);
+};
+
+const pruneExpired = (now = Date.now()) => {
+  for (const [jti, expiresAt] of revokedTokens) {
+    if (expiresAt <= now) revokedTokens.delete(jti);
+  }
+  for (const [jti, checkedAt] of checkedTokens) {
+    if (now - checkedAt > REVOKED_CHECK_TTL_MS) checkedTokens.delete(jti);
+  }
+};
+
+// Limpeza periódica para evitar crescimento indefinido do cache.
+const pruneTimer = setInterval(pruneExpired, 10 * 60 * 1000);
+if (typeof pruneTimer.unref === 'function') pruneTimer.unref();

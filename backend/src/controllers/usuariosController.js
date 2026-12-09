@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { enviarEmailRecuperacaoSenha } from '../utils/emailService.js';
 import { normalizeAdditionalSchoolIds } from '../utils/schoolAccess.js';
-import { setUser } from '../utils/authCache.js';
+import { revokeToken, setUser } from '../utils/authCache.js';
 import { isStrongPassword } from '../utils/password.js';
 
 const usuarioInclude = {
@@ -457,8 +457,15 @@ export const logout = async (req, res, next) => {
     // Mantém o token revogado até sua expiração natural
     const expiresAt = decoded.exp ? new Date(decoded.exp * 1000) : new Date(Date.now() + 3600000);
 
-    await prisma.revokedToken.create({
-      data: {
+    // Revoga primeiro na memória local: o token deixa de ser aceito imediatamente,
+    // mesmo que a persistência no banco falhe nesta instância.
+    revokeToken(decoded.jti, expiresAt.getTime());
+
+    // upsert garante idempotência em logouts repetidos (jti é único).
+    await prisma.revokedToken.upsert({
+      where: { jti: decoded.jti },
+      update: {},
+      create: {
         jti: decoded.jti,
         userId: decoded.id,
         expiresAt,

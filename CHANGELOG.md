@@ -9,13 +9,16 @@ e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ### Adicionado
 - Tela de perfil do usuário (Item 8.2 do roadmap)
-- JWT em cookie `HttpOnly/Secure/SameSite` (Item 1.3 do roadmap)
+- JWT em `localStorage` (migração para cookie `HttpOnly/Secure/SameSite` pendente — Item 1.3 do roadmap)
 - Política de senha forte completa (Item 3.3 do roadmap)
 - Testes automatizados expandidos (Item 6.1 do roadmap)
 - Backup semanal (domingo às 02:00)
 
 ### Corrigido
 - Envio de e-mail de backup agendado
+- Logout agora revoga o JWT de fato: `auth.js` consulta a blocklist `RevokedToken` no cache miss (cache negativo de 30s), o cache em memória é populado e o frontend chama o endpoint ao sair
+- Logout idempotente (`upsert` por `jti`), sem erro em chamadas repetidas
+- `apiBaseUrl` preservado ao limpar a sessão (configuração não é dado de sessão)
 - Destino da transferência entre escolas não era salvo
 - Erro de build CI/CD no frontend (TypeScript)
 - Validação de variáveis de ambiente obrigatórias na inicialização

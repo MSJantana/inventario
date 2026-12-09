@@ -10,6 +10,8 @@ services:
       DATABASE_URL: ${DATABASE_URL}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-1h}
+      # TTL do cache negativo da blocklist de tokens revogados (ms).
+      REVOKED_CHECK_TTL_MS: ${REVOKED_CHECK_TTL_MS:-30000}
       CSRF_SECRET: ${CSRF_SECRET}
       CSRF_TTL_SECONDS: ${CSRF_TTL_SECONDS:-1800}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-https://inventario.asr.org.br}

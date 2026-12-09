@@ -49,7 +49,7 @@ frontend/
 4. **CORS restrito** a origens permitidas (`CORS_ALLOWED_ORIGINS`). Localhost/redes privadas são permitidas apenas em desenvolvimento.
 5. **Senhas sempre hasheadas** com `bcryptjs` (fator 10). Nunca armazenar senha em texto claro.
 6. **JWT expira em 1h** (`JWT_EXPIRES_IN`). Atualmente armazenado em `localStorage` no frontend (risco conhecido — migração para cookie `HttpOnly/Secure/SameSite` pendente).
-7. **Logout com invalidação de JWT (parcial).** O logout grava o `jti` na tabela `RevokedToken`, mas o middleware `auth.js` consulta apenas o cache em memória `authCache.isRevoked()`, que não é populado, e o frontend não chama o endpoint de logout. Na prática, o token continua válido até expirar. Correção prevista na seção 10.
+7. **Logout com invalidação de JWT (operante).** O logout grava o `jti` na tabela `RevokedToken` (com `upsert`, idempotente) e popula o cache em memória. O middleware `auth.js` rejeita tokens revogados e, no cache miss, confirma na blocklist do banco; o resultado negativo fica em cache por `REVOKED_CHECK_TTL_MS` (padrão 30s), cobrindo múltiplas instâncias e reinícios. O frontend chama `services/auth.ts → logout()` ao sair.
 8. **Recuperação de senha sem enumeração de e-mail.** A rota `/api/usuarios/recuperar-senha` retorna sempre a mesma mensagem genérica, independentemente de o e-mail existir ou não.
 9. **Controle de acesso por RBAC** (`ADMIN`, `GESTOR`, `TECNICO`, `USUARIO`) + escopo multi-escola via `backend/src/utils/schoolAccess.js`.
 10. **Erros não devem vazar stack traces em produção.** O `errorHandler.js` controla isso via variável `isDev` / `LOG_STACK`.
@@ -134,7 +134,7 @@ Definir antes de rodar a aplicação:
 - [x] Adicionar rate limiting em `/login` e `/recuperar-senha`
 - [ ] Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite` — **pendente** (frontend ainda usa `localStorage`; ver seção 10)
 - [x] Adicionar cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
-- [ ] Implementar logout / invalidação de JWT (blocklist RevokedToken) — **parcial** (registro no banco existe, mas não é consultado pelo `auth.js` e o frontend não chama o logout; ver seção 10)
+- [x] Implementar logout / invalidação de JWT (blocklist RevokedToken) — **feito** (`auth.js` consulta a blocklist no cache miss; frontend chama o endpoint no `onLogout`)
 - [x] Corrigir enumeração de e-mail em recuperação de senha (retornar mensagem genérica)
 - [x] Implementar suíte de testes automatizados (unitários, integração e E2E)
 - [x] Validar variáveis de ambiente obrigatórias na inicialização
@@ -181,7 +181,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | # | Item | Problema | Impacto | Esforço |
 |---|------|----------|---------|---------|
 | 2.1 | Cabeçalhos de segurança HTTP | **Implementado** (HSTS, X-Frame-Options, CSP, nosniff, Referrer-Policy no nginx.conf) | Médio | Baixo |
-| 2.2 | Logout invalida sessão em todos os dispositivos | **Pendente** — blocklist não é consultada e o frontend não chama o logout; token roubado dura até 1h | Médio | Médio |
+| 2.2 | Logout invalida sessão em todos os dispositivos | **Parcial** — o token atual é revogado de fato (blocklist consultada no cache miss + cache negativo de 30s) e o frontend chama o endpoint ao sair. Outras sessões/dispositivos do mesmo usuário continuam válidos até expirar. | Médio | Médio |
 | 2.3 | Enumeração de usuários em outros endpoints | Rotas de consulta confirmam existência sem rate limiting | Médio | Médio |
 | 2.4 | Upload de arquivos HTML (WinAudit) | **Mitigado** — parser usa textContent (não innerHTML), remove tags perigosas, memoryStorage (não disco), React auto-escaping, CSP no nginx. Testes de regressão XSS em `backend/tests/security/winaudit-xss.test.js`. | Médio | Médio |
 
@@ -356,7 +356,7 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 | # | Severidade | Problema | Correção proposta | Status |
 |---|------------|----------|-------------------|--------|
 | 1 | Crítica | Senha SMTP real commitada no `AGENTS.md` | Remover do arquivo, reescrever histórico, revogar credencial e purgar no GitHub | Parcial — rotação e purga pendentes |
-| 2 | Crítica | Logout não invalida JWT: `auth.js` só consulta `authCache.isRevoked()` (Set nunca populado) e o frontend não chama `services/auth.ts → logout()` | Popular o cache/consultar `RevokedToken` no `auth.js` e chamar o endpoint no `onLogout` do `App.tsx` | Pendente |
+| 2 | Crítica | Logout não invalida JWT: `auth.js` só consulta `authCache.isRevoked()` (Set nunca populado) e o frontend não chama `services/auth.ts → logout()` | Popular o cache/consultar `RevokedToken` no `auth.js` e chamar o endpoint no `onLogout` do `App.tsx` | Implementado — token revogado no cache e no banco; frontend revoga ao sair. Demais sessões do usuário seguem válidas até expirar. |
 | 3 | Crítica | `atualizarUsuario` aceita qualquer senha sem `isStrongPassword` | Aplicar a mesma política de senha forte da criação no update | Pendente |
 | 4 | Alta | `classErrorApp` define `err.status`, mas `errorHandler` lê `err.statusCode`; erros 4xx viram 500 | Padronizar `err.statusCode` (ou ler ambos) no `errorHandler` | Pendente |
 | 5 | Alta | Edição de usuário sem senha falha: `PUT /api/usuarios/:id` usa `validarUsuario`, que exige `senha` | Criar validação específica de update com senha opcional | Pendente |
@@ -369,13 +369,12 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 | 12 | Média | Dependências vulneráveis: `mysql2`, `nodemailer` (high); `jspdf`/`html2pdf.js` (critical) | Atualizar dependências e testar relatórios PDF | Pendente |
 | 13 | Média | Política de senha e regex de e-mail divergem entre frontend e backend | Centralizar regras e alinhar validações | Pendente |
 | 14 | Baixa | `criarTransferencia` lê `equipamentoAtual.escola?.nome` sem `include` | Incluir `escola` na consulta | Pendente |
-| 15 | Baixa | Logout duplicado pode violar unique constraint do `RevokedToken` | Tratar `P2002` como sucesso idempotente | Pendente |
+| 15 | Baixa | Logout duplicado pode violar unique constraint do `RevokedToken` | Tratar `P2002` como sucesso idempotente | Implementado — `upsert` por `jti` torna o logout idempotente |
 | 16 | Baixa | Artefatos de debug e scripts de migração inseguros versionados | Revisar, remover ou isolar do fluxo de build | Pendente |
 
 ### 10.3. Divergências de documentação a corrigir
 
 - `AGENTS.md` e `CHANGELOG.md` afirmam JWT em cookie `HttpOnly/Secure/SameSite`, mas o frontend continua usando `localStorage` (`frontend/src/services/auth.ts`).
-- O item 7 da seção 3 e o checklist da seção 6 afirmam logout com invalidação de JWT; o mecanismo existe no banco, mas não está operante de ponta a ponta.
 - O README afirma que usuários não-admin podem editar equipamentos, enquanto `routes/equipamentos.js` restringe o `PUT` a `ADMIN/GESTOR/TECNICO`.
 
 ---

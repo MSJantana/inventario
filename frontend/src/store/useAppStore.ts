@@ -25,8 +25,12 @@ export const useAppStore = create<AppState>((set) => ({
     set({ apiBaseUrl: url })
   },
   setAuthTokenState: (token) => {
-    setAuthToken(token)
-    set({ authToken: token })
+    if (token) {
+      setAuthToken(token)
+    } else {
+      localStorage.removeItem('authToken')
+    }
+    set({ authToken: token || null })
   },
   setExpiredCount: (count) => set({ expiredCount: count }),
   setMaintenanceCount: (count) => set({ maintenanceCount: count }),

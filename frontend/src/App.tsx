@@ -15,6 +15,7 @@ import { useAppStore } from './store/useAppStore';
 import api from './lib/axios';
 import { isExpired } from './utils/validity';
 import { APP_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
+import { getAuthToken, logout } from './services/auth';
 
 const MovimentacoesPage = lazy(() => import('./pages/Movimentacoes'));
 const RelatoriosEquipamentosPage = lazy(() => import('./pages/RelatoriosEquipamentos'));
@@ -629,13 +630,13 @@ export default function App() {
   }, [authToken, location.pathname, setExpiredCount, setMaintenanceCount, setDiscardedCount]);
 
   const onLogout = () => {
-    localStorage.removeItem('authToken');
-    localStorage.removeItem('userName');
-    localStorage.removeItem('userEmail');
-    localStorage.removeItem('userRole');
-    localStorage.removeItem('userEscolaNome');
+    // Captura o token antes de limpar o storage: logout() o usa para revogar
+    // a sessão no backend. A limpeza local é imediata; a chamada segue em
+    // background para não atrasar a navegação.
+    const token = getAuthToken();
     setAuthTokenState('');
     navigate('/login');
+    void logout(token ?? undefined);
   };
 
   const routeLabels: Record<string, string> = {
