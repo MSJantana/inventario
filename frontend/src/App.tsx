@@ -14,7 +14,7 @@ import ResetPassword from './pages/ResetPassword';
 import { useAppStore } from './store/useAppStore';
 import api from './lib/axios';
 import { isExpired } from './utils/validity';
-import { APP_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
+import { APP_VERSION, APP_BUILD_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
 import { getAuthToken, logout } from './services/auth';
 
 const MovimentacoesPage = lazy(() => import('./pages/Movimentacoes'));
@@ -704,7 +704,7 @@ export default function App() {
             onLogout={onLogout}
             hasWhatsNew={hasWhatsNew}
             onOpenWhatsNew={openWhatsNew}
-            version={APP_VERSION}
+            version={APP_BUILD_VERSION}
             expiredCount={expiredCount}
             maintenanceCount={maintenanceCount}
             discardedCount={discardedCount}

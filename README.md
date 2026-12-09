@@ -1,5 +1,19 @@
 # inventario_asrs
 
+# Versão 1.3.7.1
+    - Segurança: logout agora revoga o JWT de fato (blocklist RevokedToken consultada no cache miss, com cache negativo de 30s).
+    - Correção: logout idempotente (`upsert` por `jti`), sem erro em chamadas repetidas.
+    - Correção: `apiBaseUrl` preservado ao limpar a sessão.
+    - Infraestrutura: versionamento SemVer + build (`1.3.7.1`) com fonte única em `version.json`.
+    - Infraestrutura: imagens Docker com tags imutáveis (`1.3.7.1`, `1.3.7`) e labels OCI de versão/revisão.
+
+# Versão 1.3.7
+    - Tela de perfil do usuário.
+    - Política de senha forte completa.
+    - Testes automatizados expandidos.
+    - Backup semanal (domingo às 02:00).
+    - Correções: envio de e-mail de backup, destino de transferência entre escolas, build CI/CD e validação de variáveis de ambiente.
+
 # Versão 1.3.6
     - Segurança: cabeçalhos de segurança HTTP (HSTS, X-Frame-Options, X-Content-Type-Options, CSP, Referrer-Policy).
     - Segurança: banco de dados não exposto na rede — acessível apenas internamente via rede Docker.
@@ -9,7 +23,6 @@
     - Documentação: README e manual atualizados com informações de backup.
 
 # Versão 1.3.5
-    - Segurança: logout com invalidação de JWT (blocklist RevokedToken) — o token é revogado ao sair.
     - Segurança: rate limiting em login e recuperação de senha (máx. 10 e 5 tentativas por IP por minuto).
     - Segurança: recuperação de senha retorna mensagem genérica, evitando enumeração de e-mails.
     - Segurança: confirmação de exclusão em equipamentos, usuários, escolas, centro de mídia e movimentações — exige digitar "CONFIRMAR" para prosseguir.
@@ -28,7 +41,6 @@
 
 # Versão 1.3.3
     - Segurança: arquivos .env removidos do versionamento Git (adicionados ao .gitignore).
-    - Segurança: logout com invalidação de JWT (blocklist RevokedToken) — o token é revogado ao sair.
     - Segurança: rate limiting em login e recuperação de senha (máx. 10 e 5 tentativas por IP por minuto).
     - Segurança: recuperação de senha retorna mensagem genérica, evitando enumeração de e-mails.
     - Correção: build do Docker corrigido (JSX no ManualSistema.tsx).

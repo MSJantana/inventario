@@ -2,7 +2,7 @@ import type { ReactElement } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { FileDown, Printer, BookOpen, Monitor, Settings2, AlertTriangle, CheckCircle2, ArrowRightLeft, FileText } from 'lucide-react'
 import LogoSystem from '../assets/Logo_System.svg'
-import { APP_VERSION } from '../services/settings'
+import { APP_BUILD_VERSION } from '../services/settings'
 
 const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })
 
@@ -96,7 +96,7 @@ function Capa() {
       <Secao id="capa">Manual do Sistema de Inventário</Secao>
       <p className="mt-2 text-lg text-gray-600">Controle Inteligente de Estoque · ASRS</p>
       <div className="mt-8 rounded-xl border border-gray-200 bg-gray-50 px-8 py-5 text-gray-700">
-        <p><strong>Versão:</strong> {APP_VERSION}</p>
+        <p><strong>Versão:</strong> {APP_BUILD_VERSION}</p>
         <p><strong>Documento gerado em:</strong> {hoje}</p>
         <p><strong>Público-alvo:</strong> Administradores, Gestores, Técnicos e Usuários finais.</p>
       </div>
@@ -478,7 +478,7 @@ function Suporte() {
         <ItemLista>Repositório: <code className="rounded bg-gray-100 px-1.5 py-0.5">github.com/MSJantana/inventario</code></ItemLista>
         <ItemLista>Reportar bugs: anexar print do erro, nome do usuário, tela, horário e qual navegador/versão.</ItemLista>
       </ListaComMarcadores>
-      <Paragrafo className="text-sm italic text-gray-500 border-t pt-4">Fim do manual. Documento revisado para a versão {APP_VERSION}.</Paragrafo>
+      <Paragrafo className="text-sm italic text-gray-500 border-t pt-4">Fim do manual. Documento revisado para a versão {APP_BUILD_VERSION}.</Paragrafo>
     </>
   )
 }
@@ -518,7 +518,7 @@ function ManualSistemaPage() {
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8" />
-<title>Manual do Sistema - Versão ${escapeHtml(APP_VERSION)}</title>
+<title>Manual do Sistema - Versão ${escapeHtml(APP_BUILD_VERSION)}</title>
 <style>
   @page { size: A4; margin: 18mm 16mm; }
   * { box-sizing: border-box; }
@@ -588,14 +588,14 @@ ${conteudoHtml}
       <h1 style="border:0;padding:0;margin:0;">${escapeHtml(tituloManual)}</h1>
       <p style="color:#475569;">Controle Inteligente de Estoque · ASRS</p>
       <div style="border:1px solid #cbd5e1;background:#f8fafc;padding:10px 14px;display:inline-block;margin-top:10px;text-align:left;font-size:12px;">
-        <p><strong>Versão:</strong> ${escapeHtml(APP_VERSION)}</p>
+        <p><strong>Versão:</strong> ${escapeHtml(APP_BUILD_VERSION)}</p>
         <p><strong>Gerado em:</strong> ${escapeHtml(hoje)}</p>
         <p><strong>Público-alvo:</strong> Administradores, Gestores, Técnicos e Usuários finais.</p>
       </div>
     </div>`,
       '<div style="page-break-after: always;"></div>',
       partesConteudo.join('\n'),
-      `<div style="border-top:1px solid #cbd5e1;margin-top:24px;padding-top:4px;font-size:9.5px;color:#64748b;text-align:right;">Manual do Sistema de Inventário ASRS · v${escapeHtml(APP_VERSION)}</div>`,
+      `<div style="border-top:1px solid #cbd5e1;margin-top:24px;padding-top:4px;font-size:9.5px;color:#64748b;text-align:right;">Manual do Sistema de Inventário ASRS · v${escapeHtml(APP_BUILD_VERSION)}</div>`,
     ]
     const html = htmlParaImpressao(partes.join('\n'))
 
@@ -649,7 +649,7 @@ ${conteudoHtml}
             <BookOpen className="h-6 w-6 text-asrs shrink-0" />
             <div className="min-w-0">
               <h1 className="truncate text-lg font-extrabold text-gray-900 sm:text-xl">Manual do Sistema</h1>
-              <p className="truncate text-xs text-gray-500">v{APP_VERSION} · {hoje}</p>
+              <p className="truncate text-xs text-gray-500">v{APP_BUILD_VERSION} · {hoje}</p>
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">

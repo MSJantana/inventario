@@ -5,6 +5,21 @@ Todas as mudanças notáveis serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
 
+## [1.3.7.1] — 2026-12-09
+
+### Adicionado
+- Versionamento SemVer + build (`1.3.7.1`) com fonte única em `version.json`
+- Script `scripts/release.mjs` para incrementar, validar e taguear versões (`build`, `patch`, `minor`, `major`, `tag`)
+- Exibição da versão de build no cabeçalho e no manual do sistema
+- CI/CD: imagens publicadas com tags imutáveis (`1.3.7.1`, `1.3.7`) e labels OCI de versão/revisão
+
+### Segurança
+- Logout agora revoga o JWT de fato: `auth.js` consulta a blocklist `RevokedToken` no cache miss (cache negativo de 30s), o cache em memória é populado e o frontend chama o endpoint ao sair
+- Logout idempotente (`upsert` por `jti`), sem erro em chamadas repetidas
+
+### Corrigido
+- `apiBaseUrl` preservado ao limpar a sessão (configuração não é dado de sessão)
+
 ## [1.3.7] — 2026-12-09
 
 ### Adicionado
@@ -16,9 +31,6 @@ e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/
 
 ### Corrigido
 - Envio de e-mail de backup agendado
-- Logout agora revoga o JWT de fato: `auth.js` consulta a blocklist `RevokedToken` no cache miss (cache negativo de 30s), o cache em memória é populado e o frontend chama o endpoint ao sair
-- Logout idempotente (`upsert` por `jti`), sem erro em chamadas repetidas
-- `apiBaseUrl` preservado ao limpar a sessão (configuração não é dado de sessão)
 - Destino da transferência entre escolas não era salvo
 - Erro de build CI/CD no frontend (TypeScript)
 - Validação de variáveis de ambiente obrigatórias na inicialização

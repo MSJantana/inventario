@@ -3,6 +3,7 @@ export const DEFAULT_BLOQUEAR_EDITAR_EXCLUIR_DOADO = true;
 export const DEFAULT_CHROMEBOOK_IMPORT_ENABLED = true;
 export const DEFAULT_EDITAR_ENABLED = true;
 export const APP_VERSION = (import.meta.env.VITE_APP_VERSION as string) || '1.3.7';
+export const APP_BUILD_VERSION = (import.meta.env.VITE_APP_BUILD_VERSION as string) || '1.3.7.1';
 
 export const IS_DEV_ENVIRONMENT = (() => {
   if (import.meta.env.DEV) return true;

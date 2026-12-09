@@ -8,8 +8,8 @@ Este arquivo fornece contexto, instruções e diretrizes para agentes de IA que 
 
 **Sistema de Inventário de Equipamentos** — controle de patrimônio de equipamentos (computadores, notebooks, impressoras, projetores, tablets, monitores, roteadores, switches, etc.) distribuídos por escolas.
 
-- **Backend:** Node.js + Express (ES modules), Prisma ORM, MySQL 8. Porta `3002`. Versão `1.1.15`.
-- **Frontend:** React + Vite, servido por nginx. Porta `80` (container) / `8080` (host). Versão `1.3.7`.
+- **Backend:** Node.js + Express (ES modules), Prisma ORM, MySQL 8. Porta `3002`. Versão `1.3.7` (unificada com o produto).
+- **Frontend:** React + Vite, servido por nginx. Porta `80` (container) / `8080` (host). Versão `1.3.7` (exibição `1.3.7.1`).
 - **Banco:** MySQL 8 via Docker (`docker-compose.yml`).
 - **Orquestração:** `docker-compose.yml`, `docker-compose.portainer.yml`, `Jenkinsfile`.
 
@@ -66,6 +66,9 @@ frontend/
 | Rodar frontend (dev) | `cd frontend && npm run dev` |
 | Build Docker | `docker-compose up --build` |
 | Executar testes automatizados | `cd backend && npm test` |
+| Verificar consistência de versão | `node scripts/release.mjs check` |
+| Incrementar build/versão | `node scripts/release.mjs build` (ou `patch`, `minor`, `major`) |
+| Criar tag de release | `node scripts/release.mjs tag` |
 | Verificar arquivos `.env` rastreados | `git ls-files | findstr /i ".env"` (Windows) ou `git ls-files \| grep -i .env` (Linux/Mac) |
 | Ver status do git | `git status --short` |
 
@@ -376,6 +379,41 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 
 - `AGENTS.md` e `CHANGELOG.md` afirmam JWT em cookie `HttpOnly/Secure/SameSite`, mas o frontend continua usando `localStorage` (`frontend/src/services/auth.ts`).
 - O README afirma que usuários não-admin podem editar equipamentos, enquanto `routes/equipamentos.js` restringe o `PUT` a `ADMIN/GESTOR/TECNICO`.
+
+---
+
+## 11. Versionamento e releases
+
+O projeto usa **SemVer + build**:
+
+- `version.json` na raiz é a fonte única: `version` (SemVer), `build` (0–9) e `minSupported`.
+- A versão exibida/tagueada é `version` + `.build` quando `build > 0` (ex.: `1.3.7.1`).
+- `package.json` usa apenas SemVer (`1.3.7`); **nunca** `1.3.7.1`, que não é aceito pelo npm.
+- Regras:
+  - `.N` (build) = somente correções/segurança na mesma linha;
+  - `patch` (`1.3.8`) = fechamento da linha com correções;
+  - `minor` (`1.4.0`) = funcionalidades compatíveis;
+  - `major` (`2.0.0`) = mudanças incompatíveis.
+- O frontend recebe `VITE_APP_VERSION` (produto) e `VITE_APP_BUILD_VERSION` (exibida) no build.
+- O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica imagens com as tags `1.3.7.1`, `1.3.7` e `latest` (somente na `main`).
+- O Portainer deve fixar `IMAGE_TAG=1.3.7.N`; não usar `latest` em produção.
+
+### Fluxo de release
+
+```bash
+node scripts/release.mjs build        # 1.3.7.1 -> 1.3.7.2
+# editar CHANGELOG.md
+node scripts/release.mjs check        # valida package.json, locks, settings, README, changelog
+git add -A && git commit -m "chore(release): 1.3.7.2"
+node scripts/release.mjs tag          # cria v1.3.7.2
+git push origin main --tags           # publica commit e tag
+```
+
+Para uma nova linha: `patch`, `minor` ou `major` (zera o build). O comando `set` permite definir versão/build explicitamente:
+
+```bash
+node scripts/release.mjs set --version 1.3.7 --build 1 --min-supported 1.3.7
+```
 
 ---
 

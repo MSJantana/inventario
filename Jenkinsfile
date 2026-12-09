@@ -37,6 +37,17 @@ pipeline {
             env.BRANCH_SAFE   = (env.BRANCH_NAME ?: 'local').replaceAll(/[^a-zA-Z0-9_.-]/, '-')
             env.COMMIT_SHORT  = (env.GIT_COMMIT ?: 'local').take(7)
             env.IS_MAIN       = ((env.BRANCH_NAME ?: '') in ['main','master']) ? 'true' : 'false'
+            def versionJson   = readFile('version.json')
+            def versionMatch  = versionJson =~ /"version"\s*:\s*"([^"]+)"/
+            def buildMatch    = versionJson =~ /"build"\s*:\s*(\d+)/
+            def minMatch      = versionJson =~ /"minSupported"\s*:\s*"([^"]+)"/
+            if (!versionMatch.find() || !buildMatch.find() || !minMatch.find()) {
+              error('version.json inválido: campos version, build e minSupported são obrigatórios.')
+            }
+            env.APP_VERSION         = versionMatch.group(1)
+            env.APP_BUILD           = buildMatch.group(1)
+            env.APP_MIN_SUPPORTED   = minMatch.group(1)
+            env.APP_DISPLAY_VERSION = (env.APP_BUILD.toInteger() > 0) ? "${env.APP_VERSION}.${env.APP_BUILD}" : env.APP_VERSION
             def bname = (env.BRANCH_NAME ?: '')
             if (bname ==~ /^release\//) {
               env.SPECIAL_TAG = 'stable'
@@ -45,7 +56,7 @@ pipeline {
             } else {
               env.SPECIAL_TAG = ''
             }
-            echo "Branch: ${env.BRANCH_NAME} -> ${env.BRANCH_SAFE} | Commit: ${env.COMMIT_SHORT} | IsMain: ${env.IS_MAIN} | SpecialTag: ${env.SPECIAL_TAG}"
+            echo "Branch: ${env.BRANCH_NAME} -> ${env.BRANCH_SAFE} | Commit: ${env.COMMIT_SHORT} | IsMain: ${env.IS_MAIN} | SpecialTag: ${env.SPECIAL_TAG} | Version: ${env.APP_DISPLAY_VERSION}"
           }
         }
       }
@@ -100,9 +111,11 @@ pipeline {
                 def dockerfile = "${context}/Dockerfile"
                 def imageBase  = "${params.DOCKER_REGISTRY}/${params.IMAGE_OWNER}/${params.IMAGE_NAMESPACE}-backend"
 
-                def tags = [env.BRANCH_SAFE, env.COMMIT_SHORT]
+                def tags = [env.BRANCH_SAFE, env.COMMIT_SHORT, env.APP_DISPLAY_VERSION]
+                if (env.APP_DISPLAY_VERSION != env.APP_VERSION) { tags << env.APP_VERSION }
                 if (env.SPECIAL_TAG?.trim()) { tags << env.SPECIAL_TAG }
                 if (env.IS_MAIN == 'true')    { tags << 'latest' }
+                def labelArgs = "--label org.opencontainers.image.version=${env.APP_DISPLAY_VERSION} --label org.opencontainers.image.revision=${env.GIT_COMMIT ?: env.COMMIT_SHORT}"
 
                 if (params.USE_BUILDX) {
                   sh "docker buildx use jx"
@@ -125,6 +138,7 @@ pipeline {
                     docker buildx build \
                       -f ${dockerfile} \
                       ${tagArgs} \
+                      ${labelArgs} \
                       ${cacheTo} ${cacheFrom} \
                       --provenance=false \
                       ${context} \
@@ -132,7 +146,7 @@ pipeline {
                   """
                 } else {
                   def tagArgs = tags.collect { "-t ${imageBase}:${it}" }.join(' ')
-                  sh "docker build -f ${dockerfile} ${tagArgs} ${context}"
+                  sh "docker build -f ${dockerfile} ${labelArgs} ${tagArgs} ${context}"
                   if (params.PUSH_IMAGE) {
                     tags.each { t -> sh "docker push ${imageBase}:${t}" }
                   }
@@ -150,11 +164,16 @@ pipeline {
                 def dockerfile = "${context}/Dockerfile"
                 def imageBase  = "${params.DOCKER_REGISTRY}/${params.IMAGE_OWNER}/${params.IMAGE_NAMESPACE}-frontend"
 
-                def tags = [env.BRANCH_SAFE, env.COMMIT_SHORT]
+                def tags = [env.BRANCH_SAFE, env.COMMIT_SHORT, env.APP_DISPLAY_VERSION]
+                if (env.APP_DISPLAY_VERSION != env.APP_VERSION) { tags << env.APP_VERSION }
                 if (env.SPECIAL_TAG?.trim()) { tags << env.SPECIAL_TAG }
                 if (env.IS_MAIN == 'true')    { tags << 'latest' }
 
-                def viteArg = (params.VITE_API_BASE_URL?.trim()) ? "--build-arg VITE_API_BASE_URL=${params.VITE_API_BASE_URL}" : ""
+                def viteArg = "--build-arg VITE_APP_VERSION=${env.APP_VERSION} --build-arg VITE_APP_BUILD_VERSION=${env.APP_DISPLAY_VERSION}"
+                if (params.VITE_API_BASE_URL?.trim()) {
+                  viteArg += " --build-arg VITE_API_BASE_URL=${params.VITE_API_BASE_URL}"
+                }
+                def labelArgs = "--label org.opencontainers.image.version=${env.APP_DISPLAY_VERSION} --label org.opencontainers.image.revision=${env.GIT_COMMIT ?: env.COMMIT_SHORT}"
 
                 if (params.USE_BUILDX) {
                   sh "docker buildx use jx"
@@ -177,6 +196,7 @@ pipeline {
                     docker buildx build \
                       -f ${dockerfile} \
                       ${tagArgs} \
+                      ${labelArgs} \
                       ${cacheTo} ${cacheFrom} \
                       --provenance=false \
                       ${viteArg} \
@@ -185,7 +205,7 @@ pipeline {
                   """
                 } else {
                   def tagArgs = tags.collect { "-t ${imageBase}:${it}" }.join(' ')
-                  sh "docker build -f ${dockerfile} ${viteArg} ${tagArgs} ${context}"
+                  sh "docker build -f ${dockerfile} ${viteArg} ${labelArgs} ${tagArgs} ${context}"
                   if (params.PUSH_IMAGE) {
                     tags.each { t -> sh "docker push ${imageBase}:${t}" }
                   }
