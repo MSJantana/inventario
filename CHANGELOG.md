@@ -1,0 +1,34 @@
+# Changelog — Sistema de Inventário de Equipamentos
+
+Todas as mudanças notáveis serão documentadas neste arquivo.
+
+O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
+e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
+
+## [1.3.7] — 2026-12-09
+
+### Adicionado
+- Tela de perfil do usuário (Item 8.2 do roadmap)
+- JWT em cookie `HttpOnly/Secure/SameSite` (Item 1.3 do roadmap)
+- Política de senha forte completa (Item 3.3 do roadmap)
+- Testes automatizados expandidos (Item 6.1 do roadmap)
+- Backup semanal (domingo às 02:00)
+
+### Corrigido
+- Envio de e-mail de backup agendado
+- Destino da transferência entre escolas não era salvo
+- Erro de build CI/CD no frontend (TypeScript)
+- Validação de variáveis de ambiente obrigatórias na inicialização
+
+## [1.3.6] — 2026-11-27
+
+### Corrigido
+- Rotacionar segredos expostos (JWT_SECRET, CSRF_SECRET, senhas)
+- Rate limiting em `/login` e `/recuperar-senha`
+- Logout com invalidação de JWT (blocklist RevokedToken)
+- Correção de enumeração de e-mail em recuperação de senha
+- Cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
+- Mitigação XSS em uploads WinAudit
+- Validação de email com regex HTML5 WHATWG
+- Cache em memória para reduzir consultas MySQL
+- Correção do envio de e-mail agendado (cron)
