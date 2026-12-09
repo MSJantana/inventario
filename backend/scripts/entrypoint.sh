@@ -110,11 +110,11 @@ done > /etc/environment
 # Escrever o arquivo crontab (system crontab com campo user)
 # O cron deve fazer source de /etc/environment para ter acesso às variáveis
 cat > /etc/cron.d/backup-cron << EOF
-0 2 * * * root . /etc/environment && /app/backup.sh >> /var/log/backup/cron.log 2>&1
+0 2 * * 0 root . /etc/environment && /app/backup.sh >> /var/log/backup/cron.log 2>&1
 EOF
 
 chmod 0644 /etc/cron.d/backup-cron
 
 # Inicializar o cron em foreground (mantém o container vivo)
-echo "Container de backup iniciado. Cron agendado para executar diariamente às 02:00."
+echo "Container de backup iniciado. Cron agendado para executar semanalmente (domingo) às 02:00."
 exec cron -f
