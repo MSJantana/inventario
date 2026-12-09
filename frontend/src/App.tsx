@@ -652,20 +652,21 @@ export default function App() {
   };
 
   const whatsNewItems = [
-    'Segurança (WinAudit): mitigação de risco XSS — parser usa textContent (não innerHTML), remove tags perigosas (script, iframe, object, embed), memoryStorage (arquivo só em RAM), React auto-escaping, CSP no nginx. Testes de regressão XSS automatizados.',
-    'Transferência de equipamento: tipos Interno (mesma escola) e Entre Escolas (outra unidade) com formulários específicos.',
-    'Botão Recarregar: reseta o seletor de tipo de transferência ao ser clicado.',
-    'Segurança: arquivos .env removidos do versionamento Git (adicionados ao .gitignore).',
+    'Segurança: validação de variáveis de ambiente obrigatórias na inicialização (aplicação falha se DATABASE_URL, JWT_SECRET, CSRF_SECRET, CORS_ALLOWED_ORIGINS, APP_PUBLIC_URL, EMAIL_*, WINAUDIT_MAX_MB, PORT, NODE_ENV estiverem faltando).',
+    'Segurança: política de senha forte — mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais (@$!%*?&).',
+    'Segurança: rate limiting com trustProxy em rotas críticas (/login, /recuperar-senha), prevenindo enumeração e brute force (máx. 10 e 5 tentativas por IP por minuto).',
     'Segurança: logout com invalidação de JWT (blocklist RevokedToken) — o token é revogado ao sair.',
-    'Segurança: rate limiting em login e recuperação de senha (máx. 10 e 5 tentagens por IP por minuto).',
     'Segurança: recuperação de senha retorna mensagem genérica, evitando enumeração de e-mails.',
-    'Segurança: confirmação de exclusão em equipamentos, usuários, escolas, centro de mídia e movimentações — exige digitar "CONFIRMAR" para prosseguir.',
+    'Segurança (WinAudit): mitigação de risco XSS — parser usa textContent (não innerHTML), remove tags perigosas (script, iframe, object, embed), memoryStorage (arquivo só em RAM), React auto-escaping, CSP no nginx. Testes de regressão XSS automatizados.',
+    'Segurança: confirmação de exclusão crítica — exige digitar "CONFIRMAR" para prosseguir.',
     'Segurança: validação de contrato de API (OpenAPI/Swagger em /api-docs + testes de contrato).',
-    'Segurança: cabeçalhos de segurança HTTP (HSTS, X-Frame-Options, X-Content-Type-Options, CSP, Referrer-Policy).',
+    'Segurança: cabeçalhos de segurança HTTP (HSTS, X-Frame-Options, X-Content-Type-Options, CSP, Referrer-Policy) aplicados no nginx.conf.',
     'Segurança: banco de dados não exposto na rede — acessível apenas internamente via rede Docker.',
-    'Backup automático: rotina diária às 02:00 via container Debian no Portainer, com mysqldump remoto, compactação gzip e retenção de 3 meses.',
+    'Segurança: arquivos .env removidos do versionamento Git (adicionados ao .gitignore).',
+    'Backup automático: rotina semanal (domingo às 02:00) via container Debian no Portainer, com mysqldump remoto, compactação gzip e retenção de 3 meses.',
     'Backup automático: notificação por email via Gmail em caso de sucesso ou falha.',
     'Backup automático: scripts de backup e restauração disponíveis em backend/scripts/ e documentação em backend/docs/BACKUP.md.',
+    'Performance: cache em memória (TTL 60s) implementado em auth.js, reduzindo drasticamente as consultas repetidas ao MySQL.',
   ];
 
   const [showWhatsNew, setShowWhatsNew] = useState(false);
