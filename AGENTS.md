@@ -49,7 +49,7 @@ frontend/
 4. **CORS restrito** a origens permitidas (`CORS_ALLOWED_ORIGINS`). Localhost/redes privadas são permitidas apenas em desenvolvimento.
 5. **Senhas sempre hasheadas** com `bcryptjs` (fator 10). Nunca armazenar senha em texto claro.
 6. **JWT expira em 1h** (`JWT_EXPIRES_IN`). Atualmente armazenado em `localStorage` no frontend (risco conhecido — migração para cookie `HttpOnly/Secure/SameSite` pendente).
-7. **Logout com invalidação de JWT.** O logout revoga o `jti` do token na tabela `RevokedToken` (blocklist), tornando o token inválido antes da expiração natural. Middleware `auth.js` consulta a blocklist a cada requisição.
+7. **Logout com invalidação de JWT (parcial).** O logout grava o `jti` na tabela `RevokedToken`, mas o middleware `auth.js` consulta apenas o cache em memória `authCache.isRevoked()`, que não é populado, e o frontend não chama o endpoint de logout. Na prática, o token continua válido até expirar. Correção prevista na seção 10.
 8. **Recuperação de senha sem enumeração de e-mail.** A rota `/api/usuarios/recuperar-senha` retorna sempre a mesma mensagem genérica, independentemente de o e-mail existir ou não.
 9. **Controle de acesso por RBAC** (`ADMIN`, `GESTOR`, `TECNICO`, `USUARIO`) + escopo multi-escola via `backend/src/utils/schoolAccess.js`.
 10. **Erros não devem vazar stack traces em produção.** O `errorHandler.js` controla isso via variável `isDev` / `LOG_STACK`.
@@ -132,9 +132,9 @@ Definir antes de rodar a aplicação:
 - [x] Remover `.env-dev` do histórico — **feito** (arquivo removido do índice e histórico reescrito)
 - [x] Rotacionar segredos expostos anteriormente (JWT_SECRET, CSRF_SECRET, senhas de banco e SMTP)
 - [x] Adicionar rate limiting em `/login` e `/recuperar-senha`
-- [x] Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite`
+- [ ] Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite` — **pendente** (frontend ainda usa `localStorage`; ver seção 10)
 - [x] Adicionar cabeçalhos de segurança HTTP (HSTS, CSP, X-Frame-Options, nosniff)
-- [x] Implementar logout / invalidação de JWT (blocklist RevokedToken)
+- [ ] Implementar logout / invalidação de JWT (blocklist RevokedToken) — **parcial** (registro no banco existe, mas não é consultado pelo `auth.js` e o frontend não chama o logout; ver seção 10)
 - [x] Corrigir enumeração de e-mail em recuperação de senha (retornar mensagem genérica)
 - [x] Implementar suíte de testes automatizados (unitários, integração e E2E)
 - [x] Validar variáveis de ambiente obrigatórias na inicialização
@@ -159,7 +159,7 @@ Definir antes de rodar a aplicação:
 
 ---
 
-Última atualização: 27 de novembro de 2026.
+Última atualização: 09 de dezembro de 2026.
 
 ---
 
@@ -173,7 +173,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 |---|------|----------|---------|---------|
 | 1.1 | Rotacionar segredos expostos | **Implementado** — JWT_SECRET, CSRF_SECRET, senhas de banco e SMTP rotacionados | Alto | Médio |
 | 1.2 | Prevenir commit de `.env` | **Implementado** — `.gitignore` bloqueia arquivos `.env`, `.gitignore` no backend também | Alto | Baixo |
-| 1.3 | Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite` | Token acessível por XSS via `localStorage` | Alto | Alto |
+| 1.3 | Migrar JWT de `localStorage` para cookie `HttpOnly/Secure/SameSite` | **Pendente** — frontend ainda usa `localStorage` | Alto | Alto |
 | 1.4 | Rate limiting em `/login` e `/recuperar-senha` | **Implementado** (express-rate-limit) | Médio | Baixo |
 
 ### Fase 2 — Segurança Alta
@@ -181,7 +181,7 @@ Este roadmap reúne melhorias identificadas para o sistema, organizadas por fase
 | # | Item | Problema | Impacto | Esforço |
 |---|------|----------|---------|---------|
 | 2.1 | Cabeçalhos de segurança HTTP | **Implementado** (HSTS, X-Frame-Options, CSP, nosniff, Referrer-Policy no nginx.conf) | Médio | Baixo |
-| 2.2 | Logout invalida sessão em todos os dispositivos | Não há `tokenVersion` por usuário; token roubado dura até 1h | Médio | Médio |
+| 2.2 | Logout invalida sessão em todos os dispositivos | **Pendente** — blocklist não é consultada e o frontend não chama o logout; token roubado dura até 1h | Médio | Médio |
 | 2.3 | Enumeração de usuários em outros endpoints | Rotas de consulta confirmam existência sem rate limiting | Médio | Médio |
 | 2.4 | Upload de arquivos HTML (WinAudit) | **Mitigado** — parser usa textContent (não innerHTML), remove tags perigosas, memoryStorage (não disco), React auto-escaping, CSP no nginx. Testes de regressão XSS em `backend/tests/security/winaudit-xss.test.js`. | Médio | Médio |
 
@@ -330,4 +330,54 @@ docker exec inventario-backup /app/restore.sh /backup/inventario/inventario-2026
 Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com from=api.plenario@gmail.com recipients=api.plenario@gmail.com mailsize=1234 smtpstatus=250 smtpmsg='250 2.0.0 OK  1701385468 ...' exitcode=EX_OK
 ```
 
-Última atualização: 27 de novembro de 2026.
+---
+
+## 10. Correções propostas e status (análise de 09/12/2026)
+
+> Esta seção registra o resultado da análise técnica do repositório e o andamento das correções. Atualize a coluna **Status** conforme cada item for concluído.
+
+### 10.1. Incidente de segurança — senha SMTP exposta
+
+- **O que ocorreu:** a senha de app do Gmail usada pelo backup foi commitada no `AGENTS.md` (commit `178ad08`).
+- **Contenção aplicada em 09/12/2026:**
+  - Valor real removido do `AGENTS.md` e substituído por `sua-senha-de-app-do-google`.
+  - Histórico reescrito com `git filter-branch` (205 commits) e force-push para `main`; novo commit final `1fe307f`.
+  - Refs locais de backup e checkpoints removidos; reflog expirado e `git gc --prune=now` executado.
+  - Bundle temporário de backup excluído.
+- **Pendências:**
+  - [ ] Revogar a senha antiga em https://myaccount.google.com/apppasswords.
+  - [ ] Gerar nova senha e atualizar `SMTP_PASSWORD` no Portainer e em `backend/.env` / `backend/.env-dev`.
+  - [ ] Solicitar ao GitHub Support a purga do commit antigo `178ad08594a64cea8f6f12995841629a08774d83`, ainda acessível via API mesmo após o force-push (repositório público).
+  - [ ] Re-clonar ou executar `git fetch origin && git reset --hard origin/main` em todos os clones.
+- **Regra:** nunca commitar segredos reais; usar apenas placeholders e variáveis de ambiente no Portainer.
+
+### 10.2. Backlog de correções confirmadas
+
+| # | Severidade | Problema | Correção proposta | Status |
+|---|------------|----------|-------------------|--------|
+| 1 | Crítica | Senha SMTP real commitada no `AGENTS.md` | Remover do arquivo, reescrever histórico, revogar credencial e purgar no GitHub | Parcial — rotação e purga pendentes |
+| 2 | Crítica | Logout não invalida JWT: `auth.js` só consulta `authCache.isRevoked()` (Set nunca populado) e o frontend não chama `services/auth.ts → logout()` | Popular o cache/consultar `RevokedToken` no `auth.js` e chamar o endpoint no `onLogout` do `App.tsx` | Pendente |
+| 3 | Crítica | `atualizarUsuario` aceita qualquer senha sem `isStrongPassword` | Aplicar a mesma política de senha forte da criação no update | Pendente |
+| 4 | Alta | `classErrorApp` define `err.status`, mas `errorHandler` lê `err.statusCode`; erros 4xx viram 500 | Padronizar `err.statusCode` (ou ler ambos) no `errorHandler` | Pendente |
+| 5 | Alta | Edição de usuário sem senha falha: `PUT /api/usuarios/:id` usa `validarUsuario`, que exige `senha` | Criar validação específica de update com senha opcional | Pendente |
+| 6 | Alta | `PUT /api/configuracoes/chromebook-import` sem `csrfProtect` | Adicionar o middleware CSRF na rota | Pendente |
+| 7 | Alta | `POST /` e `PUT /:id` de movimentações sem `permitRoles` | Restringir criação/edição aos perfis operacionais e revisar escopo | Pendente |
+| 8 | Alta | `authCache` não é invalidado em update/delete de usuário (dados obsoletos por até 60s) | Invalidar a entrada do usuário nas mutações ou remover o cache | Pendente |
+| 9 | Média | Qualquer usuário autenticado cria/edita/exclui no Centro de Mídia | Definir perfis mínimos (ex.: ADMIN/GESTOR para exclusão) | Pendente |
+| 10 | Média | Código morto de edição por `USUARIO` em equipamentos; README diverge da rota | Decidir regra de negócio e alinhar rota + documentação | Pendente |
+| 11 | Média | Documentação afirma JWT em cookie `HttpOnly`, mas o frontend usa `localStorage` | Migrar para cookie ou corrigir AGENTS.md/CHANGELOG | Pendente |
+| 12 | Média | Dependências vulneráveis: `mysql2`, `nodemailer` (high); `jspdf`/`html2pdf.js` (critical) | Atualizar dependências e testar relatórios PDF | Pendente |
+| 13 | Média | Política de senha e regex de e-mail divergem entre frontend e backend | Centralizar regras e alinhar validações | Pendente |
+| 14 | Baixa | `criarTransferencia` lê `equipamentoAtual.escola?.nome` sem `include` | Incluir `escola` na consulta | Pendente |
+| 15 | Baixa | Logout duplicado pode violar unique constraint do `RevokedToken` | Tratar `P2002` como sucesso idempotente | Pendente |
+| 16 | Baixa | Artefatos de debug e scripts de migração inseguros versionados | Revisar, remover ou isolar do fluxo de build | Pendente |
+
+### 10.3. Divergências de documentação a corrigir
+
+- `AGENTS.md` e `CHANGELOG.md` afirmam JWT em cookie `HttpOnly/Secure/SameSite`, mas o frontend continua usando `localStorage` (`frontend/src/services/auth.ts`).
+- O item 7 da seção 3 e o checklist da seção 6 afirmam logout com invalidação de JWT; o mecanismo existe no banco, mas não está operante de ponta a ponta.
+- O README afirma que usuários não-admin podem editar equipamentos, enquanto `routes/equipamentos.js` restringe o `PUT` a `ADMIN/GESTOR/TECNICO`.
+
+---
+
+Última atualização: 09 de dezembro de 2026.
