@@ -29,7 +29,16 @@ RUN npx prisma generate
 COPY src ./src
 COPY assets ./assets
 
-# 5) Entrypoint: regenera Prisma Client no startup (defensivo) e aplica migrations
+# 5) Versão embutida na imagem (sobrescrevível por variáveis de ambiente).
+#    Usada por GET /api/version e pelo bloqueio opcional de versão mínima.
+ARG APP_PRODUCT_VERSION=0.0.0
+ARG APP_DISPLAY_VERSION=0.0.0
+ARG APP_MIN_SUPPORTED=0.0.0
+ENV APP_PRODUCT_VERSION=${APP_PRODUCT_VERSION} \
+    APP_DISPLAY_VERSION=${APP_DISPLAY_VERSION} \
+    APP_MIN_SUPPORTED=${APP_MIN_SUPPORTED}
+
+# 6) Entrypoint: regenera Prisma Client no startup (defensivo) e aplica migrations
 COPY docker-entrypoint.prod.sh /app/docker-entrypoint.sh
 RUN chmod +x /app/docker-entrypoint.sh
 

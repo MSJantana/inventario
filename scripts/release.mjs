@@ -33,6 +33,7 @@ const SETTINGS_FILE = path.join(ROOT, 'frontend', 'src', 'services', 'settings.t
 const README_FILE = path.join(ROOT, 'README.md');
 const CHANGELOG_FILE = path.join(ROOT, 'CHANGELOG.md');
 const COMPOSE_FILE = path.join(ROOT, 'docker-compose.yml');
+const COMPOSE_PORTAINER_FILE = path.join(ROOT, 'docker-compose.portainer.yml');
 
 const SEMVER_RE = /^\d+\.\d+\.\d+$/;
 const DISPLAY_RE = /^\d+\.\d+\.\d+(?:\.\d+)?$/;
@@ -125,18 +126,47 @@ const updateReadmeVersion = (display) => {
   return true;
 };
 
-const updateComposeDefaults = (version, display) => {
-  if (!fs.existsSync(COMPOSE_FILE)) return false;
-  let source = fs.readFileSync(COMPOSE_FILE, 'utf8');
-  source = source.replace(
-    /VITE_APP_VERSION: \$\{APP_VERSION:-[^}]*\}/,
-    `VITE_APP_VERSION: \${APP_VERSION:-${version}}`
+const updateComposeDefaults = (version, display, minSupported) => {
+  const updateFile = (file, update) => {
+    if (!fs.existsSync(file)) return false;
+    const source = fs.readFileSync(file, 'utf8');
+    const next = update(source);
+    fs.writeFileSync(file, next);
+    return true;
+  };
+
+  updateFile(COMPOSE_FILE, (source) => {
+    let next = source;
+    next = next.replace(
+      /APP_PRODUCT_VERSION: \$\{APP_PRODUCT_VERSION:-[^}]*\}/,
+      `APP_PRODUCT_VERSION: \${APP_PRODUCT_VERSION:-${version}}`
+    );
+    next = next.replace(
+      /APP_DISPLAY_VERSION: \$\{APP_DISPLAY_VERSION:-[^}]*\}/,
+      `APP_DISPLAY_VERSION: \${APP_DISPLAY_VERSION:-${display}}`
+    );
+    next = next.replace(
+      /APP_MIN_SUPPORTED: \$\{APP_MIN_SUPPORTED:-[^}]*\}/,
+      `APP_MIN_SUPPORTED: \${APP_MIN_SUPPORTED:-${minSupported}}`
+    );
+    next = next.replace(
+      /VITE_APP_VERSION: \$\{APP_VERSION:-[^}]*\}/,
+      `VITE_APP_VERSION: \${APP_VERSION:-${version}}`
+    );
+    next = next.replace(
+      /VITE_APP_BUILD_VERSION: \$\{APP_BUILD_VERSION:-[^}]*\}/,
+      `VITE_APP_BUILD_VERSION: \${APP_BUILD_VERSION:-${display}}`
+    );
+    return next;
+  });
+
+  updateFile(COMPOSE_PORTAINER_FILE, (source) =>
+    source.replace(
+      /APP_MIN_SUPPORTED: \$\{APP_MIN_SUPPORTED:-[^}]*\}/,
+      `APP_MIN_SUPPORTED: \${APP_MIN_SUPPORTED:-${minSupported}}`
+    )
   );
-  source = source.replace(
-    /VITE_APP_BUILD_VERSION: \$\{APP_BUILD_VERSION:-[^}]*\}/,
-    `VITE_APP_BUILD_VERSION: \${APP_BUILD_VERSION:-${display}}`
-  );
-  fs.writeFileSync(COMPOSE_FILE, source);
+
   return true;
 };
 
@@ -151,7 +181,7 @@ export const applyVersion = ({ version, build, minSupported }) => {
   updateLockfile(BACKEND_LOCK, version);
   updateSettings(version, display);
   updateReadmeVersion(display);
-  updateComposeDefaults(version, display);
+  updateComposeDefaults(version, display, minSupported);
 
   return { version, build, minSupported, display };
 };
@@ -205,11 +235,27 @@ export const checkConsistency = ({ tag } = {}) => {
 
   if (fs.existsSync(COMPOSE_FILE)) {
     const compose = fs.readFileSync(COMPOSE_FILE, 'utf8');
+    if (!compose.includes(`APP_PRODUCT_VERSION: \${APP_PRODUCT_VERSION:-${data.version}}`)) {
+      errors.push(`docker-compose.yml: default de APP_PRODUCT_VERSION diferente de "${data.version}"`);
+    }
+    if (!compose.includes(`APP_DISPLAY_VERSION: \${APP_DISPLAY_VERSION:-${display}}`)) {
+      errors.push(`docker-compose.yml: default de APP_DISPLAY_VERSION diferente de "${display}"`);
+    }
     if (!compose.includes(`VITE_APP_VERSION: \${APP_VERSION:-${data.version}}`)) {
       errors.push(`docker-compose.yml: default de VITE_APP_VERSION diferente de "${data.version}"`);
     }
     if (!compose.includes(`VITE_APP_BUILD_VERSION: \${APP_BUILD_VERSION:-${display}}`)) {
       errors.push(`docker-compose.yml: default de VITE_APP_BUILD_VERSION diferente de "${display}"`);
+    }
+    if (!compose.includes(`APP_MIN_SUPPORTED: \${APP_MIN_SUPPORTED:-${data.minSupported}}`)) {
+      errors.push(`docker-compose.yml: default de APP_MIN_SUPPORTED diferente de "${data.minSupported}"`);
+    }
+  }
+
+  if (fs.existsSync(COMPOSE_PORTAINER_FILE)) {
+    const compose = fs.readFileSync(COMPOSE_PORTAINER_FILE, 'utf8');
+    if (!compose.includes(`APP_MIN_SUPPORTED: \${APP_MIN_SUPPORTED:-${data.minSupported}}`)) {
+      errors.push(`docker-compose.portainer.yml: default de APP_MIN_SUPPORTED diferente de "${data.minSupported}"`);
     }
   }
 

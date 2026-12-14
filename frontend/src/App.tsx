@@ -16,6 +16,7 @@ import api from './lib/axios';
 import { isExpired } from './utils/validity';
 import { APP_VERSION, APP_BUILD_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
 import { getAuthToken, logout } from './services/auth';
+import VersionBlockScreen from './components/VersionBlockScreen';
 
 const MovimentacoesPage = lazy(() => import('./pages/Movimentacoes'));
 const RelatoriosEquipamentosPage = lazy(() => import('./pages/RelatoriosEquipamentos'));
@@ -653,6 +654,8 @@ export default function App() {
   };
 
   const whatsNewItems = [
+    'Atualização: o sistema agora verifica a compatibilidade da versão e exibe uma tela de atualização quando necessário.',
+    'Infraestrutura: política de tags imutáveis e retenção das 3 últimas versões para rollback.',
     'Segurança: validação de variáveis de ambiente obrigatórias na inicialização (aplicação falha se DATABASE_URL, JWT_SECRET, CSRF_SECRET, CORS_ALLOWED_ORIGINS, APP_PUBLIC_URL, EMAIL_*, WINAUDIT_MAX_MB, PORT, NODE_ENV estiverem faltando).',
     'Segurança: política de senha forte — mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais (@$!%*?&).',
     'Segurança: rate limiting com trustProxy em rotas críticas (/login, /recuperar-senha), prevenindo enumeração e brute force (máx. 10 e 5 tentativas por IP por minuto).',
@@ -690,6 +693,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen flex flex-col">
+      <VersionBlockScreen />
       {/* Layout Auth isolado (sem header/sidebar) */}
       {isAuthRoute ? (
         <AuthLayout />

@@ -1,5 +1,7 @@
 import axios, { AxiosError } from 'axios';
 import { getAuthToken, getApiBaseUrl, isTokenExpired, setSessionExpiredFlag } from '../services/auth';
+import { APP_BUILD_VERSION } from '../services/settings';
+import { dispatchAppVersionUnsupported } from '../services/appVersion';
 import { showErrorToast } from '../utils/toast';
 
 const api = axios.create();
@@ -91,6 +93,10 @@ api.interceptors.request.use(async (config) => {
     (config.headers as Record<string, string>)['Authorization'] = `Bearer ${token}`;
   }
 
+  // Informa ao backend a versão exibida do bundle. Usado apenas para
+  // compatibilidade/atualização forçada (não é controle de segurança).
+  (config.headers as Record<string, string>)['X-App-Version'] = APP_BUILD_VERSION;
+
   const method = (config.method || 'get').toLowerCase();
   // CSRF só faz sentido se tiver token válido e rota for não-idempotente.
   // Não fetch CSRF para rotas públicas de auth (login/senha) que não precisam.
@@ -98,7 +104,9 @@ api.interceptors.request.use(async (config) => {
     try {
       const csrfPath = baseNorm.endsWith('/api') ? `${baseNorm}/csrf-token` : `${baseNorm}/api/csrf-token`;
       const csrfResp = await axios.get(csrfPath, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+        headers: token
+          ? { Authorization: `Bearer ${token}`, 'X-App-Version': APP_BUILD_VERSION }
+          : { 'X-App-Version': APP_BUILD_VERSION },
         timeout: 6000,
       });
       const csrfToken = csrfResp.data?.csrfToken || csrfResp.data;
@@ -135,7 +143,17 @@ api.interceptors.response.use(
       return Promise.reject(error);
     }
     const status = error?.response?.status;
-    if (status === 401) {
+    const data = error?.response?.data as
+      | { code?: string; current?: string | null; minSupported?: string; latest?: string }
+      | undefined;
+
+    if (status === 426 && data?.code === 'APP_VERSION_UNSUPPORTED') {
+      dispatchAppVersionUnsupported({
+        current: data.current || APP_BUILD_VERSION,
+        minSupported: data.minSupported || '',
+        latest: data.latest,
+      });
+    } else if (status === 401) {
       dispararExpiracaoSessao();
     } else if (status === 403) {
       showErrorToast('Sem permissão para executar esta ação.');

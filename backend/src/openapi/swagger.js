@@ -47,6 +47,34 @@ paths:
                     type: string
                   db:
                     type: string
+  /api/version:
+    get:
+      tags: [Utilitários]
+      summary: Informa a versão do produto e a versão mínima suportada
+      description: |
+        Endpoint público usado pelo frontend para verificar compatibilidade.
+        Quando enforce é true, requisições com X-App-Version abaixo de
+        minSupported recebem 426 Upgrade Required.
+      responses:
+        '200':
+          description: Informações de versão
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  productVersion:
+                    type: string
+                    example: 1.4.0
+                  latest:
+                    type: string
+                    example: 1.4.0
+                  minSupported:
+                    type: string
+                    example: 1.3.7
+                  enforce:
+                    type: boolean
+                    example: false
   /api/csrf-token:
     get:
       tags: [Utilitários, Autenticação]

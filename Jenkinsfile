@@ -116,6 +116,7 @@ pipeline {
                 if (env.SPECIAL_TAG?.trim()) { tags << env.SPECIAL_TAG }
                 if (env.IS_MAIN == 'true')    { tags << 'latest' }
                 def labelArgs = "--label org.opencontainers.image.version=${env.APP_DISPLAY_VERSION} --label org.opencontainers.image.revision=${env.GIT_COMMIT ?: env.COMMIT_SHORT}"
+                def versionArgs = "--build-arg APP_PRODUCT_VERSION=${env.APP_VERSION} --build-arg APP_DISPLAY_VERSION=${env.APP_DISPLAY_VERSION} --build-arg APP_MIN_SUPPORTED=${env.APP_MIN_SUPPORTED}"
 
                 if (params.USE_BUILDX) {
                   sh "docker buildx use jx"
@@ -137,6 +138,7 @@ pipeline {
                   sh """
                     docker buildx build \
                       -f ${dockerfile} \
+                      ${versionArgs} \
                       ${tagArgs} \
                       ${labelArgs} \
                       ${cacheTo} ${cacheFrom} \
@@ -146,7 +148,7 @@ pipeline {
                   """
                 } else {
                   def tagArgs = tags.collect { "-t ${imageBase}:${it}" }.join(' ')
-                  sh "docker build -f ${dockerfile} ${labelArgs} ${tagArgs} ${context}"
+                  sh "docker build -f ${dockerfile} ${versionArgs} ${labelArgs} ${tagArgs} ${context}"
                   if (params.PUSH_IMAGE) {
                     tags.each { t -> sh "docker push ${imageBase}:${t}" }
                   }

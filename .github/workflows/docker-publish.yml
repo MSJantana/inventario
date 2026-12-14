@@ -217,7 +217,7 @@ jobs:
           image_base="${DOCKER_REGISTRY}/${IMAGE_OWNER}/${IMAGE_NAMESPACE}-${SUFFIX}"
           tags=("${image_base}:${BRANCH_SAFE}" "${image_base}:${COMMIT_SHORT}")
 
-          # Tags imutáveis por versão (ex.: 1.3.7.1 e 1.3.7).
+          # Tags imutáveis por versão (ex.: 1.4.0.1 e 1.4.0).
           tags+=("${image_base}:${APP_DISPLAY_VERSION}")
           if [ "${APP_DISPLAY_VERSION}" != "${APP_VERSION}" ]; then
             tags+=("${image_base}:${APP_VERSION}")
@@ -246,6 +246,7 @@ jobs:
           VITE_API_BASE_URL: ${{ steps.params.outputs.vite_api_base_url }}
           APP_VERSION: ${{ steps.params.outputs.app_version }}
           APP_DISPLAY_VERSION: ${{ steps.params.outputs.app_display_version }}
+          APP_MIN_SUPPORTED: ${{ steps.params.outputs.app_min_supported }}
         run: |
           if [ "$SERVICE_NAME" = "frontend" ]; then
             {
@@ -258,7 +259,13 @@ jobs:
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           else
-            echo "args=" >> "$GITHUB_OUTPUT"
+            {
+              echo "args<<EOF"
+              echo "APP_PRODUCT_VERSION=${APP_VERSION}"
+              echo "APP_DISPLAY_VERSION=${APP_DISPLAY_VERSION}"
+              echo "APP_MIN_SUPPORTED=${APP_MIN_SUPPORTED}"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
           fi
 
       - name: Build And Push With Buildx
@@ -290,6 +297,7 @@ jobs:
           VITE_API_BASE_URL: ${{ steps.params.outputs.vite_api_base_url }}
           APP_VERSION: ${{ steps.params.outputs.app_version }}
           APP_DISPLAY_VERSION: ${{ steps.params.outputs.app_display_version }}
+          APP_MIN_SUPPORTED: ${{ steps.params.outputs.app_min_supported }}
         run: |
           IFS=',' read -r -a tags <<< "$TAGS_CSV"
           tag_args=()
@@ -304,6 +312,10 @@ jobs:
             fi
             build_args+=("--build-arg" "VITE_APP_VERSION=${APP_VERSION}")
             build_args+=("--build-arg" "VITE_APP_BUILD_VERSION=${APP_DISPLAY_VERSION}")
+          else
+            build_args+=("--build-arg" "APP_PRODUCT_VERSION=${APP_VERSION}")
+            build_args+=("--build-arg" "APP_DISPLAY_VERSION=${APP_DISPLAY_VERSION}")
+            build_args+=("--build-arg" "APP_MIN_SUPPORTED=${APP_MIN_SUPPORTED}")
           fi
 
           label_args=(

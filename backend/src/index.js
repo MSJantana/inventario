@@ -52,6 +52,8 @@ import { logger } from './utils/logger.js';
 import crypto from 'node:crypto';
 import auth from './middlewares/auth.js';
 import { issueCsrfToken } from './middlewares/csrf.js';
+import { appVersionGuard } from './middlewares/appVersion.js';
+import { getVersionInfo } from './utils/appVersion.js';
 
 // Importando rotas
 import equipamentosRoutes from './routes/equipamentos.js';
@@ -236,6 +238,30 @@ app.use(pinoHttp({
     return 'info';
   },
 }));
+
+// Expõe a versão do backend em todas as respostas da API.
+// O header é informativo; a versão do produto vem de APP_PRODUCT_VERSION/APP_DISPLAY_VERSION.
+app.use((req, res, next) => {
+  res.setHeader('X-App-Version', getVersionInfo().latest);
+  next();
+});
+
+// Endpoint público de compatibilidade: o frontend consulta antes de logar e
+// usa minSupported para exibir a tela de atualização.
+app.get('/api/version', (req, res) => {
+  const info = getVersionInfo();
+  res.set('Cache-Control', 'no-store');
+  res.json({
+    productVersion: info.productVersion,
+    latest: info.latest,
+    minSupported: info.minSupported,
+    enforce: info.enforce,
+  });
+});
+
+// Bloqueio opcional de clientes antigos (APP_VERSION_ENFORCE=true).
+// Rotas públicas de login/recuperação e o próprio /api/version ficam liberadas.
+app.use('/api', appVersionGuard);
 
 // Rotas
 app.use('/api/equipamentos', equipamentosRoutes);

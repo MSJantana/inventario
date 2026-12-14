@@ -1,5 +1,12 @@
 # inventario_asrs
 
+# Versão 1.4.0
+    - Compatibilidade de versão: endpoint público `GET /api/version` e header `X-App-Version`.
+    - Bloqueio opcional de clientes antigos com `426 Upgrade Required` (`APP_VERSION_ENFORCE=true`).
+    - Frontend exibe tela bloqueante de atualização quando a versão mínima não é atendida.
+    - Política de tags: `IMAGE_TAG` obrigatório no Portainer; `latest` proibido em produção.
+    - Retenção das 3 últimas tags versionadas no Docker Hub (`scripts/dockerhub-retention.mjs`).
+
 # Versão 1.3.7.1
     - Segurança: logout agora revoga o JWT de fato (blocklist RevokedToken consultada no cache miss, com cache negativo de 30s).
     - Correção: logout idempotente (`upsert` por `jti`), sem erro em chamadas repetidas.

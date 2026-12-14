@@ -69,6 +69,8 @@ frontend/
 | Verificar consistência de versão | `node scripts/release.mjs check` |
 | Incrementar build/versão | `node scripts/release.mjs build` (ou `patch`, `minor`, `major`) |
 | Criar tag de release | `node scripts/release.mjs tag` |
+| Simular retenção de tags no Docker Hub | `node scripts/dockerhub-retention.mjs` |
+| Aplicar retenção de tags no Docker Hub | `node scripts/dockerhub-retention.mjs --apply` |
 | Verificar arquivos `.env` rastreados | `git ls-files | findstr /i ".env"` (Windows) ou `git ls-files \| grep -i .env` (Linux/Mac) |
 | Ver status do git | `git status --short` |
 
@@ -104,7 +106,9 @@ backend/tests/
 | Regressão XSS WinAudit | `tests/security/winaudit-xss.test.js` | Valida que payloads XSS não vazam no parser de HTML WinAudit |
 | Validação de Email | `tests/unit/email-validation.test.js` | 7 casos de teste para regex HTML5 WHATWG (sem ReDoS) |
 | Validação de Senha | `tests/unit/password-validation.test.js` | Validação de senha forte (complexidade mínima) |
+| Compatibilidade de versão (unitário) | `tests/unit/app-version.test.js` | Comparação de versões, `minSupported` e leitura de variáveis |
 | Integração Usuários | `tests/integration/usuarios.test.js` | Testes de integração nas rotas de autenticação e usuários |
+| Bloqueio por versão (integração) | `tests/integration/app-version.test.js` | `GET /api/version`, header `X-App-Version` e resposta `426` |
 
 ### Interpretando o resultado
 
@@ -127,6 +131,22 @@ Definir antes de rodar a aplicação:
 - `WINAUDIT_MAX_MB` — tamanho máximo de upload WinAudit (default 5)
 - `PORT` — porta do backend (default 3002)
 - `NODE_ENV` — `production` ou `development`
+
+### 5.1. Compatibilidade de versão (opcional)
+
+Estas variáveis controlam o bloqueio de clientes antigos (seção 11.3). Os valores de
+produto/exibição são embutidos na imagem do backend via build args; o enforcement é
+definido em tempo de execução:
+
+- `APP_PRODUCT_VERSION` — versão SemVer do produto (ex.: `1.4.0`), embutida no build
+- `APP_DISPLAY_VERSION` — versão exibida/tagueada (ex.: `1.4.0` ou `1.4.0.1`), embutida no build
+- `APP_MIN_SUPPORTED` — versão mínima aceita (o build/compose propaga o valor de `version.json`; atualmente `1.3.7`)
+
+> `APP_VERSION` (já usado pelo backend local) continua aceito como fallback de
+> `APP_PRODUCT_VERSION`.
+
+- `APP_VERSION_ENFORCE` — `true` para retornar `426 Upgrade Required` a clientes abaixo do mínimo (default `false`)
+- `APP_VERSION_REQUIRE_HEADER` — `true` (default) para rejeitar requisições sem `X-App-Version` quando o enforcement está ligado; `false` permite clientes que não enviam o header
 
 ---
 
@@ -162,7 +182,7 @@ Definir antes de rodar a aplicação:
 
 ---
 
-Última atualização: 09 de dezembro de 2026.
+Última atualização: 14 de dezembro de 2026.
 
 ---
 
@@ -387,34 +407,95 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 O projeto usa **SemVer + build**:
 
 - `version.json` na raiz é a fonte única: `version` (SemVer), `build` (0–9) e `minSupported`.
-- A versão exibida/tagueada é `version` + `.build` quando `build > 0` (ex.: `1.3.7.1`).
-- `package.json` usa apenas SemVer (`1.3.7`); **nunca** `1.3.7.1`, que não é aceito pelo npm.
+- A versão exibida/tagueada é `version` + `.build` quando `build > 0` (ex.: `1.4.0.1`).
+- `package.json` usa apenas SemVer (`1.4.0`); **nunca** `1.4.0.1`, que não é aceito pelo npm.
 - Regras:
   - `.N` (build) = somente correções/segurança na mesma linha;
-  - `patch` (`1.3.8`) = fechamento da linha com correções;
-  - `minor` (`1.4.0`) = funcionalidades compatíveis;
+  - `patch` (`1.4.1`) = fechamento da linha com correções;
+  - `minor` (`1.5.0`) = funcionalidades compatíveis;
   - `major` (`2.0.0`) = mudanças incompatíveis.
 - O frontend recebe `VITE_APP_VERSION` (produto) e `VITE_APP_BUILD_VERSION` (exibida) no build.
-- O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica imagens com as tags `1.3.7.1`, `1.3.7` e `latest` (somente na `main`).
-- O Portainer deve fixar `IMAGE_TAG=1.3.7.N`; não usar `latest` em produção.
+- O backend recebe `APP_PRODUCT_VERSION`, `APP_DISPLAY_VERSION` e `APP_MIN_SUPPORTED` como build args (Docker/CI/Jenkins).
+- O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica imagens com as tags `1.4.0`, `1.3.7` e `latest` (somente na `main`).
+- O Portainer deve fixar `IMAGE_TAG=1.4.0`; não usar `latest` em produção (seção 11.2).
+
+### 11.1. Estado de produção (14/12/2026)
+
+- Produção confirmada em `1.3.7.1` antes do deploy da `1.4.0`:
+  - frontend: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
+  - `/api/health` respondendo `{"status":"ok","db":"ok"}`.
+- Digests de rollback:
+  - frontend `1.3.7.1`/`stable`: `sha256:0c10abfb3a84a81857930b2cce429c3ef83e0bc91c15d7dfa5df8f4e8c72501c`;
+  - backend `1.3.7.1`/`stable`: `sha256:49c73c0d9e77511f79292100bfbb7b4c7f4adaaf6fd3fb28e3f936119a043b24`;
+  - baseline `1.3.7` (`ae573c1`/`1fe307f`): frontend `sha256:21a14e0963f6b02e58f5616fa834fd4793836cccceb8e88d2cf9d2021436b285`, backend `sha256:caa2a64f93e89737e48e80cb39e26c3caec5129a6ef552b5c39660b6ce366ae1`.
+- `latest` NÃO é baseline: builds paralelos da `main` e da tag geram digests diferentes para o mesmo commit.
+
+### 11.2. Política de tags e rollback
+
+- Produção usa **somente tags imutáveis de versão** (`X.Y.Z` ou `X.Y.Z.N`).
+- `docker-compose.portainer.yml` exige `IMAGE_TAG` (`${IMAGE_TAG:?erro}`) e falha a subida se a variável não for definida.
+- `latest`, `stable`, branch e commit são tags de conveniência para desenvolvimento/CI; **nunca** use `latest` em produção.
+- Retenção: manter as **3 últimas tags versionadas** de cada imagem (frontend e backend) para rollback.
+- Limpeza (dry-run por padrão; nada é apagado sem `--apply`):
+
+```bash
+# Simula a limpeza, mantendo as 3 últimas versões
+node scripts/dockerhub-retention.mjs
+
+# Aplica (requer DOCKERHUB_USERNAME e DOCKERHUB_TOKEN)
+node scripts/dockerhub-retention.mjs --apply
+```
+
+O script nunca remove `latest`, `stable`, tags de branch/commit, `cache` nem o valor atual de `minSupported`; só remove tags que casam com `X.Y.Z[.N]` e estão fora das N mais recentes.
+
+- Rollback:
+  1. No Portainer, altere `IMAGE_TAG` para a tag anterior (ex.: `1.3.7.1`).
+  2. Marque **Pull image + Recreate** (ou `docker-compose pull && up -d --force-recreate`).
+  3. Valide `GET /api/health`, `GET /api/version` e o header `X-App-Version`.
+  4. Registre o motivo e a tag usada no changelog/issue.
+
+### 11.3. Compatibilidade de versão (`minSupported`)
+
+Implementado na `1.4.0` e **desligado por padrão**:
+
+- `GET /api/version` (público) retorna:
+
+```json
+{ "productVersion": "1.4.0", "latest": "1.4.0", "minSupported": "1.3.7", "enforce": false }
+```
+
+- O backend envia `X-App-Version` em todas as respostas da API.
+- O frontend envia `X-App-Version` em todas as requisições, consulta `/api/version` ao carregar e exibe uma tela bloqueante de atualização quando `enforce=true` e a versão local é menor que `minSupported`.
+- Com `APP_VERSION_ENFORCE=true`, requisições abaixo do mínimo recebem `426 Upgrade Required` com `code=APP_VERSION_UNSUPPORTED`, `current`, `minSupported` e `latest`.
+- `APP_VERSION_REQUIRE_HEADER=true` (default) também rejeita requisições sem o header quando o enforcement está ligado; `false` libera clientes não identificados.
+- Rotas liberadas do bloqueio: `/api/version`, `/api/health`, `/api/csrf-token`, `/api/usuarios/login`, `/api/usuarios/recuperar-senha`, `/api/usuarios/reset-password` e `/api/usuarios/logout`.
+- O header é controlado pelo cliente: isso é compatibilidade/UX, **não** é controle de segurança.
+
+Ativação segura:
+
+1. Publique a `1.4.0` com `APP_VERSION_ENFORCE=false` (padrão) e observe os acessos.
+2. Quando todos os clientes estiverem atualizados, defina no Portainer:
+   `APP_MIN_SUPPORTED=1.4.0` e `APP_VERSION_ENFORCE=true`.
+3. Atualize `minSupported` no `version.json` para o novo piso (o CI propaga o valor como build arg).
+4. Para desligar emergencialmente, volte `APP_VERSION_ENFORCE=false` e recrie o backend.
 
 ### Fluxo de release
 
 ```bash
-node scripts/release.mjs build        # 1.3.7.1 -> 1.3.7.2
+node scripts/release.mjs build        # 1.4.0 -> 1.4.0.1
 # editar CHANGELOG.md
 node scripts/release.mjs check        # valida package.json, locks, settings, README, changelog
-git add -A && git commit -m "chore(release): 1.3.7.2"
-node scripts/release.mjs tag          # cria v1.3.7.2
+git add -A && git commit -m "chore(release): 1.4.0.1"
+node scripts/release.mjs tag          # cria v1.4.0.1
 git push origin main --tags           # publica commit e tag
 ```
 
 Para uma nova linha: `patch`, `minor` ou `major` (zera o build). O comando `set` permite definir versão/build explicitamente:
 
 ```bash
-node scripts/release.mjs set --version 1.3.7 --build 1 --min-supported 1.3.7
+node scripts/release.mjs set --version 1.4.0 --build 1 --min-supported 1.3.7
 ```
 
 ---
 
-Última atualização: 09 de dezembro de 2026.
+Última atualização: 14 de dezembro de 2026.

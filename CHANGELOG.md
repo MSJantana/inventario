@@ -5,6 +5,20 @@ Todas as mudanças notáveis serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
 
+## [1.4.0] — 2026-12-14
+
+### Adicionado
+- Compatibilidade de versão: `GET /api/version` público retorna `productVersion`, `latest`, `minSupported` e `enforce`
+- Header `X-App-Version` em todas as respostas da API e envio do header pelo frontend em cada requisição
+- Bloqueio opcional de clientes antigos com `426 Upgrade Required` (`APP_VERSION_ENFORCE=true`), mantendo login, recuperação de senha, healthcheck e logout acessíveis
+- Tela bloqueante de atualização no frontend, com versão atual, versão mínima e botão de recarregar
+- Política de tags imutáveis: `IMAGE_TAG` obrigatório no Portainer e `latest` proibido em produção
+- Script `scripts/dockerhub-retention.mjs` para manter as 3 últimas tags versionadas (dry-run por padrão)
+
+### Alterado
+- Imagens do backend passam a embutir `APP_PRODUCT_VERSION`, `APP_DISPLAY_VERSION` e `APP_MIN_SUPPORTED` via build args no Docker/CI/Jenkins
+- `docker-compose.portainer.yml` falha na subida se `IMAGE_TAG` não for definido explicitamente
+
 ## [1.3.7.1] — 2026-12-09
 
 ### Adicionado
