@@ -422,21 +422,28 @@ O projeto usa **SemVer + build**:
 
 ### 11.1. Estado de produção (15/12/2026)
 
-- Produção permanece em `1.3.7.1`. As versões `1.4.0`, `1.4.0.1`, `1.4.1` e `1.4.1.1` estão implementadas localmente, mas ainda **não foram tagueadas, publicadas no registry nem deployadas**:
+- Produção permanece em `1.3.7.1` até o deploy no Portainer. As versões `1.4.0`, `1.4.0.1`, `1.4.1` e `1.4.1.1` foram tagueadas e **publicadas no Docker Hub** em 15/12/2026 (runs 130–135 do workflow `Docker Publish`, todas com conclusão `success`):
   - frontend em produção: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
   - `/api/health` respondendo `{"status":"ok","db":"ok"}`;
-  - os digests de rollback de `1.4.0`/`1.4.0.1`/`1.4.1`/`1.4.1.1` só podem ser registrados aqui após o build no CI e o push das imagens.
-- Digests de rollback disponíveis (produção atual):
+  - deploy previsto com `IMAGE_TAG=1.4.1.1`, `APP_MIN_SUPPORTED=1.4.0`, `APP_VERSION_MODE=log` e `APP_VERSION_ENFORCE=false`.
+- Digests das imagens publicadas (rollback):
+  - `v1.4.1.1` (alvo do deploy): frontend `sha256:7c10718e5b330c266632c154dc44ec751215d82274126a2cf720d5c344d29b83`, backend `sha256:7909a8277c54fbd767b28c93f0bb6323301412b6ca717be13336e211432fc30c`;
+  - `v1.4.1`: frontend `sha256:82cee61005544c86a272ad62544c9dc940a60ecd260b4502a49861a3c614718a`, backend `sha256:96369297f8487d344ce0117ac51507ebe840b8228340811cd237566c99933707`;
+  - `v1.4.0.1`: frontend `sha256:27416afe46af44f05ca105fcee2818aedfee4af9cc8eee3687bd0cbab71f32f0`, backend `sha256:9d791f56afc0c204b80e809f6cb0f4b97d48cdaa86637c8d00801c222fc0b21d`;
+  - `v1.4.0`: frontend `sha256:0912c85044fabf62cb2cb874b2ae2d205fb573448d68dd25744cc2153e123549`, backend `sha256:5aa489845064a5adc3cc3d0428d87edc0e978c6252d8440bf996451d01b05244`.
+- Aliases móveis: `1.4.0` aponta para o build `1.4.0.1`; `1.4.1` e `stable` apontam para o build `1.4.1.1`; `latest`/`main` continuam no build da `main` de `ba3d32e` (backend `sha256:cd9b31c5fd9f85097eefb84e91bcbde5d3dfd267f59d25f0a15b160ff2767cb0`, frontend `sha256:67d358e978e1ea5b7fc92b0e61bef9131e3568bd623df678b3574ca2d60711c4`).
+- Digests de rollback da produção atual (1.3.7.1):
   - frontend `1.3.7.1`/`stable`: `sha256:0c10abfb3a84a81857930b2cce429c3ef83e0bc91c15d7dfa5df8f4e8c72501c`;
   - backend `1.3.7.1`/`stable`: `sha256:49c73c0d9e77511f79292100bfbb7b4c7f4adaaf6fd3fb28e3f936119a043b24`;
   - baseline `1.3.7` (`ae573c1`/`1fe307f`): frontend `sha256:21a14e0963f6b02e58f5616fa834fd4793836cccceb8e88d2cf9d2021436b285`, backend `sha256:caa2a64f93e89737e48e80cb39e26c3caec5129a6ef552b5c39660b6ce366ae1`.
-- `latest` NÃO é baseline: builds paralelos da `main` e da tag geram digests diferentes para o mesmo commit.
+- `latest` NÃO é baseline: o build da `main` e o build da tag geram digests diferentes para o mesmo commit.
 
 ### 11.2. Política de tags e rollback
 
 - Produção usa **somente tags imutáveis de versão** (`X.Y.Z` ou `X.Y.Z.N`).
 - `docker-compose.portainer.yml` exige `IMAGE_TAG` (`${IMAGE_TAG:?erro}`) e falha a subida se a variável não for definida.
 - `latest`, `stable`, branch e commit são tags de conveniência para desenvolvimento/CI; **nunca** use `latest` em produção.
+- O push das tags `v1.4.0`, `v1.4.0.1`, `v1.4.1` e `v1.4.1.1` não disparou o workflow neste repositório; os builds foram executados via `workflow_dispatch` apontando para cada tag. Dispare as tags **em sequência**, nunca em paralelo: `stable` e o alias da versão de produto (`X.Y.Z`) são sobrescritos pelo build que terminar por último.
 - Retenção: manter as **3 últimas tags versionadas** de cada imagem (frontend e backend) para rollback.
 - Limpeza (dry-run por padrão; nada é apagado sem `--apply`):
 
