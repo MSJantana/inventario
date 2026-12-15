@@ -44,8 +44,10 @@ const safeVersion = (value, fallback) => {
  * Variáveis (a primeira de cada linha tem prioridade):
  * - APP_PRODUCT_VERSION | APP_VERSION | npm_package_version: versão SemVer do produto (ex.: 1.4.0)
  * - APP_DISPLAY_VERSION | APP_BUILD_VERSION: versão exibida/tagueada (ex.: 1.4.0 ou 1.3.7.2)
- * - APP_MIN_SUPPORTED | APP_VERSION: versão mínima aceita (ex.: 1.3.7)
+ * - APP_MIN_SUPPORTED | APP_VERSION: versão mínima aceita (ex.: 1.4.0)
  * - APP_VERSION_ENFORCE: true para rejeitar clientes abaixo do mínimo
+ * - APP_VERSION_MODE: off | log | block (shadow mode). APP_VERSION_ENFORCE=true
+ *   tem precedência e equivale a block.
  * - APP_VERSION_REQUIRE_HEADER: true (default) para rejeitar requisições sem X-App-Version
  *   quando o enforcement está ligado; false permite clientes que não enviam o header
  */
@@ -66,11 +68,18 @@ export const getVersionInfo = (env = process.env) => {
   // Evita uma configuração que bloquearia até a versão atual.
   if (compareVersions(minSupported, latest) > 0) minSupported = latest;
 
+  const enforce = parseBoolean(env.APP_VERSION_ENFORCE, false);
+  const configuredMode = String(env.APP_VERSION_MODE ?? '').trim().toLowerCase();
+  const mode = enforce
+    ? 'block'
+    : (['off', 'log', 'block'].includes(configuredMode) ? configuredMode : 'off');
+
   return {
     productVersion,
     latest,
     minSupported,
-    enforce: parseBoolean(env.APP_VERSION_ENFORCE, false),
+    mode,
+    enforce: mode === 'block',
     requireHeader: parseBoolean(env.APP_VERSION_REQUIRE_HEADER, true),
   };
 };

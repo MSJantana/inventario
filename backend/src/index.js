@@ -259,7 +259,7 @@ app.get('/api/version', (req, res) => {
   });
 });
 
-// Bloqueio opcional de clientes antigos (APP_VERSION_ENFORCE=true).
+// Bloqueio/sombra de clientes antigos (APP_VERSION_MODE=off|log|block; APP_VERSION_ENFORCE=true = block).
 // Rotas públicas de login/recuperação e o próprio /api/version ficam liberadas.
 app.use('/api', appVersionGuard);
 

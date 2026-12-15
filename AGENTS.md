@@ -140,12 +140,13 @@ definido em tempo de execução:
 
 - `APP_PRODUCT_VERSION` — versão SemVer do produto (ex.: `1.4.0`), embutida no build
 - `APP_DISPLAY_VERSION` — versão exibida/tagueada (ex.: `1.4.0` ou `1.4.0.1`), embutida no build
-- `APP_MIN_SUPPORTED` — versão mínima aceita (o build/compose propaga o valor de `version.json`; atualmente `1.3.7`)
+- `APP_MIN_SUPPORTED` — versão mínima aceita (o build/compose propaga o valor de `version.json`; atualmente `1.4.0`)
 
 > `APP_VERSION` (já usado pelo backend local) continua aceito como fallback de
 > `APP_PRODUCT_VERSION`.
 
-- `APP_VERSION_ENFORCE` — `true` para retornar `426 Upgrade Required` a clientes abaixo do mínimo (default `false`)
+- `APP_VERSION_MODE` — `off` (default), `log` (shadow mode: não bloqueia, apenas registra `app_version_shadow`) ou `block` (retorna `426 Upgrade Required`)
+- `APP_VERSION_ENFORCE` — `true` equivale a `block` (precedência sobre `APP_VERSION_MODE`, default `false`)
 - `APP_VERSION_REQUIRE_HEADER` — `true` (default) para rejeitar requisições sem `X-App-Version` quando o enforcement está ligado; `false` permite clientes que não enviam o header
 
 ---
@@ -390,8 +391,8 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 | 10 | Média | Código morto de edição por `USUARIO` em equipamentos; README diverge da rota | Decidir regra de negócio e alinhar rota + documentação | Pendente |
 | 11 | Média | Documentação afirma JWT em cookie `HttpOnly`, mas o frontend usa `localStorage` | Migrar para cookie ou corrigir AGENTS.md/CHANGELOG | Pendente |
 | 12 | Média | Dependências vulneráveis: `mysql2`, `nodemailer` (high); `jspdf`/`html2pdf.js` (critical) | Atualizar dependências e testar relatórios PDF | Pendente |
-| 13 | Média | Política de senha e regex de e-mail divergem entre frontend e backend | Centralizar regras e alinhar validações | Pendente |
-| 14 | Baixa | `criarTransferencia` lê `equipamentoAtual.escola?.nome` sem `include` | Incluir `escola` na consulta | Pendente |
+| 13 | Média | Política de senha e regex de e-mail divergem entre frontend e backend | Centralizar regras e alinhar validações | Parcial (1.4.1) — senha forte alinhada em `Usuarios.tsx`; regex de e-mail ainda diverge entre frontend e backend |
+| 14 | Baixa | `criarTransferencia` lê `equipamentoAtual.escola?.nome` sem `include` | Incluir `escola` na consulta | Implementado (1.4.1) — equipamento buscado uma única vez com `include: { escola: { select: { nome: true } } }` e reutilizado para escola atual/origem |
 | 15 | Baixa | Logout duplicado pode violar unique constraint do `RevokedToken` | Tratar `P2002` como sucesso idempotente | Implementado — `upsert` por `jti` torna o logout idempotente |
 | 16 | Baixa | Artefatos de debug e scripts de migração inseguros versionados | Revisar, remover ou isolar do fluxo de build | Pendente |
 
@@ -417,14 +418,15 @@ O projeto usa **SemVer + build**:
 - O frontend recebe `VITE_APP_VERSION` (produto) e `VITE_APP_BUILD_VERSION` (exibida) no build.
 - O backend recebe `APP_PRODUCT_VERSION`, `APP_DISPLAY_VERSION` e `APP_MIN_SUPPORTED` como build args (Docker/CI/Jenkins).
 - O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica cada imagem (frontend/backend) com as tags: versão exibida (`X.Y.Z.N` ou `X.Y.Z`), versão do produto (`X.Y.Z`, quando diferente da exibida), nome da branch, commit curto, `stable` (tags/release) e `latest` (somente na `main`).
-- O Portainer deve fixar `IMAGE_TAG=1.4.0`; não usar `latest` em produção (seção 11.2).
+- O Portainer deve fixar `IMAGE_TAG=1.4.1`; não usar `latest` em produção (seção 11.2).
 
-### 11.1. Estado de produção (14/12/2026)
+### 11.1. Estado de produção (15/12/2026)
 
-- Produção confirmada em `1.3.7.1` antes do deploy da `1.4.0`:
-  - frontend: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
-  - `/api/health` respondendo `{"status":"ok","db":"ok"}`.
-- Digests de rollback:
+- Produção permanece em `1.3.7.1`. As versões `1.4.0`, `1.4.0.1` e `1.4.1` estão implementadas localmente, mas ainda **não foram tagueadas, publicadas no registry nem deployadas**:
+  - frontend em produção: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
+  - `/api/health` respondendo `{"status":"ok","db":"ok"}`;
+  - os digests de rollback de `1.4.0`/`1.4.0.1`/`1.4.1` só podem ser registrados aqui após o build no CI e o push das imagens.
+- Digests de rollback disponíveis (produção atual):
   - frontend `1.3.7.1`/`stable`: `sha256:0c10abfb3a84a81857930b2cce429c3ef83e0bc91c15d7dfa5df8f4e8c72501c`;
   - backend `1.3.7.1`/`stable`: `sha256:49c73c0d9e77511f79292100bfbb7b4c7f4adaaf6fd3fb28e3f936119a043b24`;
   - baseline `1.3.7` (`ae573c1`/`1fe307f`): frontend `sha256:21a14e0963f6b02e58f5616fa834fd4793836cccceb8e88d2cf9d2021436b285`, backend `sha256:caa2a64f93e89737e48e80cb39e26c3caec5129a6ef552b5c39660b6ce366ae1`.
@@ -456,28 +458,32 @@ O script nunca remove `latest`, `stable`, tags de branch/commit, `cache` nem o v
 
 ### 11.3. Compatibilidade de versão (`minSupported`)
 
-Implementado na `1.4.0` e **desligado por padrão**:
+Implementado na `1.4.0`; a partir da `1.4.1` com shadow mode e `minSupported=1.4.0` no `version.json`, **desligado por padrão** (`APP_VERSION_MODE=off`):
 
 - `GET /api/version` (público) retorna:
 
 ```json
-{ "productVersion": "1.4.0", "latest": "1.4.0", "minSupported": "1.3.7", "enforce": false }
+{ "productVersion": "1.4.1", "latest": "1.4.1", "minSupported": "1.4.0", "enforce": false }
 ```
 
 - O backend envia `X-App-Version` em todas as respostas da API.
 - O frontend envia `X-App-Version` em todas as requisições, consulta `/api/version` ao carregar e exibe uma tela bloqueante de atualização quando `enforce=true` e a versão local é menor que `minSupported`.
-- Com `APP_VERSION_ENFORCE=true`, requisições abaixo do mínimo recebem `426 Upgrade Required` com `code=APP_VERSION_UNSUPPORTED`, `current`, `minSupported` e `latest`.
-- `APP_VERSION_REQUIRE_HEADER=true` (default) também rejeita requisições sem o header quando o enforcement está ligado; `false` libera clientes não identificados.
+- Modos (`APP_VERSION_MODE`):
+  - `off` (default): não avalia nem bloqueia clientes;
+  - `log` (shadow mode): não bloqueia; quando o cliente está abaixo do mínimo, falta o header ou o header é inválido, registra `app_version_shadow` via `req.log.warn` com `reason`, `path` (sem query string), `current`, `minSupported` e `ip`, sem tokens/dados pessoais, deduplicado por `(ip, current, path)` a cada 10 minutos;
+  - `block`: requisições abaixo do mínimo recebem `426 Upgrade Required` com `code=APP_VERSION_UNSUPPORTED`, `current`, `minSupported` e `latest`; `GET /api/version` retorna `enforce=true`.
+- `APP_VERSION_ENFORCE=true` tem precedência e equivale a `block` (compatibilidade com a `1.4.0`).
+- `APP_VERSION_REQUIRE_HEADER=true` (default) também rejeita requisições sem o header quando o enforcement está ligado; `false` libera clientes não identificados (no modo `log`, clientes sem header não geram evento).
 - Rotas liberadas do bloqueio: `/api/version`, `/api/health`, `/api/csrf-token`, `/api/usuarios/login`, `/api/usuarios/recuperar-senha`, `/api/usuarios/redefinir-senha` (alias legado `/api/usuarios/reset-password` também liberado) e `/api/usuarios/logout`.
 - O header é controlado pelo cliente: isso é compatibilidade/UX, **não** é controle de segurança.
 
 Ativação segura:
 
-1. Publique a `1.4.0` com `APP_VERSION_ENFORCE=false` (padrão) e observe os acessos.
-2. Quando todos os clientes estiverem atualizados, defina no Portainer:
-   `APP_MIN_SUPPORTED=1.4.0` e `APP_VERSION_ENFORCE=true`.
-3. Atualize `minSupported` no `version.json` para o novo piso (o CI propaga o valor como build arg).
-4. Para desligar emergencialmente, volte `APP_VERSION_ENFORCE=false` e recrie o backend.
+1. Publique a `1.4.1` com `APP_VERSION_MODE=off` (default) e `APP_VERSION_ENFORCE=false`, mantendo `APP_MIN_SUPPORTED=1.4.0`.
+2. Ative o shadow mode no Portainer: `APP_VERSION_MODE=log` (com `APP_VERSION_ENFORCE=false`) e recrie o backend.
+3. Observe os logs `app_version_shadow` por 7–14 dias para confirmar a ausência de clientes antigos.
+4. Troque para `APP_VERSION_MODE=block` e recrie o backend (ou use `APP_VERSION_ENFORCE=true`, equivalente).
+5. Para desligar emergencialmente, volte `APP_VERSION_MODE=off` e `APP_VERSION_ENFORCE=false` e recrie o backend.
 
 ### Fluxo de release
 

@@ -9,7 +9,8 @@ services:
       SKIP_MIGRATIONS: ${SKIP_MIGRATIONS:-AUTO}
       # Compatibilidade de versão: a imagem já traz APP_PRODUCT_VERSION e
       # APP_DISPLAY_VERSION. Ajuste o mínimo e o enforcement no Portainer.
-      APP_MIN_SUPPORTED: ${APP_MIN_SUPPORTED:-1.3.7}
+      APP_MIN_SUPPORTED: ${APP_MIN_SUPPORTED:-1.4.0}
+      APP_VERSION_MODE: ${APP_VERSION_MODE:-off}
       APP_VERSION_ENFORCE: ${APP_VERSION_ENFORCE:-false}
       APP_VERSION_REQUIRE_HEADER: ${APP_VERSION_REQUIRE_HEADER:-true}
       DATABASE_URL: ${DATABASE_URL}

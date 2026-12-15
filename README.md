@@ -1,11 +1,14 @@
 # inventario_asrs
 
-# Versão 1.4.0.1
+# Versão 1.4.1
     - Compatibilidade de versão: endpoint público `GET /api/version` e header `X-App-Version`.
-    - Bloqueio opcional de clientes antigos com `426 Upgrade Required` (`APP_VERSION_ENFORCE=true`).
+    - Shadow mode (`APP_VERSION_MODE=off|log|block`): em `log`, registra `app_version_shadow` sem bloquear clientes antigos; `APP_VERSION_ENFORCE=true` equivale a `block`.
+    - Versão mínima suportada (`minSupported`) atualizada para `1.4.0`, com enforcement desligado por padrão.
     - Frontend exibe tela bloqueante de atualização quando a versão mínima não é atendida.
     - Política de tags: `IMAGE_TAG` obrigatório no Portainer; `latest` proibido em produção.
     - Retenção das 3 últimas tags versionadas no Docker Hub (`scripts/dockerhub-retention.mjs`).
+    - Segurança: RBAC em movimentações e Centro de Mídia; validação de senha forte na edição de usuários; CSRF no import Chromebook; cache de autenticação invalidado e sem dados sensíveis.
+    - Correção: transferências buscam o equipamento uma única vez com a escola atual.
 
 # Versão 1.3.7.1
     - Segurança: logout agora revoga o JWT de fato (blocklist RevokedToken consultada no cache miss, com cache negativo de 30s).

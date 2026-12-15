@@ -295,7 +295,7 @@ const montarUpdateEquipamento = (equipamentoAtual, tipoMovimento, dadosMov, prox
  * Cria movimentação + atualiza equipamento em TRANSACTION.
  */
 export const criarMovimentacao = async (dadosMovRaw, usuario, opcoes) => {
-  const prisma = getPrisma();
+  const prisma = getPrisma(opcoes?.prisma);
   const forcar = Boolean(opcoes?.forcar);
   const dadosMov = normalizarDadosMov(dadosMovRaw);
   if (!dadosMov.equipamentoId) throw classErrorApp('equipamentoId é obrigatório.', 400);
@@ -733,10 +733,11 @@ export const criarDoacao = async (body, usuario) => {
   }
   return criarMovimentacao(dados, usuario);
 };
-export const criarTransferencia = async (body, usuario) => {
+export const criarTransferencia = async (body, usuario, opcoes) => {
   const dados = normalizarDadosMov(body);
   dados.tipoMovimento = 'TRANSFERENCIA';
-  const prisma = getPrisma();
+  const prisma = getPrisma(opcoes?.prisma);
+  if (!dados.equipamentoId) throw classErrorApp('equipamentoId é obrigatório.', 400);
 
   // A tela envia o destino nos dois campos; aceitar também o campo aninhado
   // evita registrar a escola de origem quando um cliente envia apenas
@@ -746,12 +747,18 @@ export const criarTransferencia = async (body, usuario) => {
     : '';
   if (escolaIdDestino) dados.escolaId = escolaIdDestino;
 
+  // Busca o equipamento uma única vez, com a escola atual, para reutilizar
+  // tanto na transferência interna quanto na origem da transferência externa.
+  const equipamento = await prisma.equipamento.findUnique({
+    where: { id: dados.equipamentoId },
+    include: { escola: { select: { nome: true } } },
+  });
+  if (!equipamento) throw classErrorApp('Equipamento não encontrado.', 404);
+
   // Transferência INTERNA: escolaId não informado → mantém a escola atual do equipamento
   if (!dados.escolaId) {
-    const equipamento = await prisma.equipamento.findUnique({ where: { id: dados.equipamentoId } });
-    if (!equipamento) throw classErrorApp('Equipamento não encontrado.', 404);
     dados.escolaId = equipamento.escolaId;
-    return criarMovimentacao(dados, usuario);
+    return criarMovimentacao(dados, usuario, opcoes);
   }
 
   // Transferência ENTRE ESCOLAS: validar que a escola de destino existe
@@ -763,12 +770,9 @@ export const criarTransferencia = async (body, usuario) => {
   if (!dados.destino && escolaDestino.nome) dados.destino = escolaDestino.nome;
   // Garantir que a origem contenha o nome da escola atual do equipamento
   if (!dados.origem) {
-    const equipamentoAtual = await prisma.equipamento.findUnique({ where: { id: dados.equipamentoId } });
-    if (equipamentoAtual) {
-      dados.origem = equipamentoAtual.escola?.nome ?? equipamentoAtual.localizacao ?? null;
-    }
+    dados.origem = equipamento.escola?.nome ?? equipamento.localizacao ?? null;
   }
-  return criarMovimentacao(dados, usuario);
+  return criarMovimentacao(dados, usuario, opcoes);
 };
 export const criarFormatacao = async (body, usuario) => {
   const dados = normalizarDadosMov(body);

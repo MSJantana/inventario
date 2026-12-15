@@ -53,8 +53,9 @@ paths:
       summary: Informa a versão do produto e a versão mínima suportada
       description: |
         Endpoint público usado pelo frontend para verificar compatibilidade.
-        Quando enforce é true, requisições com X-App-Version abaixo de
-        minSupported recebem 426 Upgrade Required.
+        Quando enforce é true (modo block), requisições com X-App-Version
+        abaixo de minSupported recebem 426 Upgrade Required. No modo log
+        (shadow mode) a incompatibilidade é apenas registrada em log.
       responses:
         '200':
           description: Informações de versão
@@ -65,13 +66,13 @@ paths:
                 properties:
                   productVersion:
                     type: string
-                    example: 1.4.0
+                    example: 1.4.1
                   latest:
                     type: string
-                    example: 1.4.0
+                    example: 1.4.1
                   minSupported:
                     type: string
-                    example: 1.3.7
+                    example: 1.4.0
                   enforce:
                     type: boolean
                     example: false

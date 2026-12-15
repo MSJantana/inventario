@@ -5,6 +5,21 @@ Todas as mudanças notáveis serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
 
+## [1.4.1] — 2026-12-15
+
+### Adicionado
+- Modo shadow de compatibilidade (`APP_VERSION_MODE=off|log|block`): em `log`, clientes antigos não são bloqueados, mas a incompatibilidade é registrada no evento estruturado `app_version_shadow` (`reason`, `path` sem query string, `current`, `minSupported`, `ip`), com deduplicação por `(ip, current, path)` a cada 10 minutos
+- `APP_VERSION_MODE` no `docker-compose.portainer.yml` (default `off`)
+- `minSupported` atualizado para `1.4.0` no `version.json` (enforcement permanece desligado por padrão)
+
+### Alterado
+- `APP_VERSION_ENFORCE=true` continua tendo precedência e equivalendo ao modo `block`; `GET /api/version` retorna `enforce=true` somente em `block`
+- Formulário de usuários (`Usuarios.tsx`) alinhado à política de senha forte do backend (mínimo 8 caracteres, maiúscula, minúscula, número e caractere especial), mantendo a senha opcional na edição
+- Documentação de compatibilidade de versão e status do backlog atualizados
+
+### Corrigido
+- `criarTransferencia` busca o equipamento uma única vez com `include: { escola: { select: { nome: true } } }`, reutilizando-o para a escola atual/origem e removendo a segunda consulta
+
 ## [1.4.0.1] — 2026-12-15
 
 ### Segurança

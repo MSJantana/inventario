@@ -28,6 +28,9 @@ type Escola = {
 }
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/
+const SENHA_FORTE_REGEX = /(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#])[A-Za-z\d@$!%*?&#]{8,}/
+const SENHA_FORTE_ERROR =
+  'Senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.'
 
 const ROLE_LABELS: Readonly<Record<Usuario['role'], string>> = {
   ADMIN: 'Administrador',
@@ -45,6 +48,10 @@ function isEmailValido(input: string): boolean {
   const atIndex = trimmed.lastIndexOf('@')
   if (atIndex <= 0 || atIndex === trimmed.length - 1) return false
   return EMAIL_REGEX.test(trimmed)
+}
+
+function isSenhaForte(input: string): boolean {
+  return SENHA_FORTE_REGEX.test(input)
 }
 
 export default function UsuariosPage() {
@@ -138,9 +145,9 @@ export default function UsuariosPage() {
       return
     }
 
-    // Se for criação ou edição com senha preenchida, validar tamanho
-    if (senha && senha.length < 6) {
-      showWarningToast('Senha deve ter no mínimo 6 caracteres')
+    // Se for criação ou edição com senha preenchida, exigir senha forte
+    if (senha && !isSenhaForte(senha)) {
+      showWarningToast(SENHA_FORTE_ERROR)
       return
     }
 
@@ -352,8 +359,8 @@ export default function UsuariosPage() {
                   value={senha}
                   onChange={(e) => setSenha(e.target.value)}
                   required={!editingId}
-                  minLength={6}
-                  placeholder={editingId ? '•••••••• (digite apenas se quiser alterar)' : 'Mínimo 6 caracteres'}
+                  minLength={8}
+                  placeholder={editingId ? '•••••••• (digite apenas se quiser alterar)' : 'Mínimo 8 caracteres com maiúscula, minúscula, número e símbolo'}
                   autoComplete="new-password"
                 />
                 <button
