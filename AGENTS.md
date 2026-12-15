@@ -422,7 +422,7 @@ O projeto usa **SemVer + build**:
 
 ### 11.1. Estado de produção (15/12/2026)
 
-- Produção permanece em `1.3.7.1` até o deploy no Portainer. As versões `1.4.0`, `1.4.0.1`, `1.4.1` e `1.4.1.1` foram tagueadas e **publicadas no Docker Hub** em 15/12/2026 (runs 130–135 do workflow `Docker Publish`, todas com conclusão `success`):
+- Produção permanece em `1.3.7.1` até o deploy no Portainer. As versões `1.4.0`, `1.4.0.1`, `1.4.1` e `1.4.1.1` foram tagueadas e **publicadas no Docker Hub** em 15/12/2026 (runs 130–135 do workflow `Docker Publish`, todas com conclusão `success`; a `v1.4.1.1` foi republicada no run 139):
   - frontend em produção: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
   - `/api/health` respondendo `{"status":"ok","db":"ok"}`;
   - deploy previsto com `IMAGE_TAG=1.4.1.1`, `APP_MIN_SUPPORTED=1.4.0`, `APP_VERSION_MODE=log` e `APP_VERSION_ENFORCE=false`.
@@ -443,7 +443,8 @@ O projeto usa **SemVer + build**:
 - Produção usa **somente tags imutáveis de versão** (`X.Y.Z` ou `X.Y.Z.N`).
 - `docker-compose.portainer.yml` exige `IMAGE_TAG` (`${IMAGE_TAG:?erro}`) e falha a subida se a variável não for definida.
 - `latest`, `stable`, branch e commit são tags de conveniência para desenvolvimento/CI; **nunca** use `latest` em produção.
-- O push das tags `v1.4.0`, `v1.4.0.1`, `v1.4.1` e `v1.4.1.1` não disparou o workflow neste repositório; os builds foram executados via `workflow_dispatch` apontando para cada tag. Dispare as tags **em sequência**, nunca em paralelo: `stable` e o alias da versão de produto (`X.Y.Z`) são sobrescritos pelo build que terminar por último.
+- O push das tags `v1.4.0`, `v1.4.0.1`, `v1.4.1` e `v1.4.1.1` não disparou o workflow neste repositório; os builds foram executados via `workflow_dispatch` apontando para cada tag. Dispare as tags **em sequência**, nunca em paralelo: `stable` é sobrescrita pelo build de tag que terminar por último.
+- Desde `a1d87cc`, somente builds de tag publicam as tags de versão (`X.Y.Z` e `X.Y.Z.N`); builds de branch/`main` publicam apenas branch, commit, `latest`/`main` (e `stable` em `release/*`), sem sobrescrever o alvo de produção.
 - Retenção: manter as **3 últimas tags versionadas** de cada imagem (frontend e backend) para rollback.
 - Limpeza (dry-run por padrão; nada é apagado sem `--apply`):
 
