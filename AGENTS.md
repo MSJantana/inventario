@@ -457,6 +457,8 @@ node scripts/dockerhub-retention.mjs --apply
 
 O script nunca remove `latest`, `stable`, tags de branch/commit, `cache` nem o valor atual de `minSupported`; só remove tags que casam com `X.Y.Z[.N]` e estão fora das N mais recentes.
 
+> **Atenção antes do deploy:** com a produção ainda em `1.3.7.1`, o dry-run propõe remover `1.3.7` e `1.3.7.1` (produção/rollback). **Não use `--apply` antes de concluir o deploy da `1.4.1.1`**. Depois do deploy, preserve a tag de rollback imediata com `--protect 1.3.7.1` até existir uma versão de produção mais nova.
+
 - Rollback:
   1. No Portainer, altere `IMAGE_TAG` para a tag anterior (ex.: `1.3.7.1`).
   2. Marque **Pull image + Recreate** (ou `docker-compose pull && up -d --force-recreate`).
