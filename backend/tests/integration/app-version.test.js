@@ -68,6 +68,14 @@ test('Versão: /api/version é público e o guard bloqueia clientes antigos com 
 
     const health = await fetch(`${base}/api/health`);
     assert.equal(health.status, 200);
+
+    // Rota pública real de redefinição de senha não pode ser bloqueada pelo guard.
+    const redefinir = await fetch(`${base}/api/usuarios/redefinir-senha`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    assert.equal(redefinir.status, 400);
   } finally {
     await stopServer();
     for (const key of Object.keys(process.env)) {

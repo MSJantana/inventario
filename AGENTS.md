@@ -182,7 +182,7 @@ definido em tempo de execução:
 
 ---
 
-Última atualização: 14 de dezembro de 2026.
+Última atualização: 15 de dezembro de 2026.
 
 ---
 
@@ -380,13 +380,13 @@ Nov 30 19:24:28 host=smtp.gmail.com tls=on auth=on user=api.plenario@gmail.com f
 |---|------------|----------|-------------------|--------|
 | 1 | Crítica | Senha SMTP real commitada no `AGENTS.md` | Remover do arquivo, reescrever histórico, revogar credencial e purgar no GitHub | Parcial — rotação e purga pendentes |
 | 2 | Crítica | Logout não invalida JWT: `auth.js` só consulta `authCache.isRevoked()` (Set nunca populado) e o frontend não chama `services/auth.ts → logout()` | Popular o cache/consultar `RevokedToken` no `auth.js` e chamar o endpoint no `onLogout` do `App.tsx` | Implementado — token revogado no cache e no banco; frontend revoga ao sair. Demais sessões do usuário seguem válidas até expirar. |
-| 3 | Crítica | `atualizarUsuario` aceita qualquer senha sem `isStrongPassword` | Aplicar a mesma política de senha forte da criação no update | Pendente |
-| 4 | Alta | `classErrorApp` define `err.status`, mas `errorHandler` lê `err.statusCode`; erros 4xx viram 500 | Padronizar `err.statusCode` (ou ler ambos) no `errorHandler` | Pendente |
-| 5 | Alta | Edição de usuário sem senha falha: `PUT /api/usuarios/:id` usa `validarUsuario`, que exige `senha` | Criar validação específica de update com senha opcional | Pendente |
-| 6 | Alta | `PUT /api/configuracoes/chromebook-import` sem `csrfProtect` | Adicionar o middleware CSRF na rota | Pendente |
-| 7 | Alta | `POST /` e `PUT /:id` de movimentações sem `permitRoles` | Restringir criação/edição aos perfis operacionais e revisar escopo | Pendente |
-| 8 | Alta | `authCache` não é invalidado em update/delete de usuário (dados obsoletos por até 60s) | Invalidar a entrada do usuário nas mutações ou remover o cache | Pendente |
-| 9 | Média | Qualquer usuário autenticado cria/edita/exclui no Centro de Mídia | Definir perfis mínimos (ex.: ADMIN/GESTOR para exclusão) | Pendente |
+| 3 | Crítica | `atualizarUsuario` aceita qualquer senha sem `isStrongPassword` | Aplicar a mesma política de senha forte da criação no update | Implementado (1.4.0.1) — `validarUsuarioAtualizacao` e controller exigem `isStrongPassword` quando a senha é informada |
+| 4 | Alta | `classErrorApp` define `err.status`, mas `errorHandler` lê `err.statusCode`; erros 4xx viram 500 | Padronizar `err.statusCode` (ou ler ambos) no `errorHandler` | Implementado (1.4.0.1) — `classErrorApp` define `statusCode`/`status`; `resolveHttpError` aceita ambos |
+| 5 | Alta | Edição de usuário sem senha falha: `PUT /api/usuarios/:id` usa `validarUsuario`, que exige `senha` | Criar validação específica de update com senha opcional | Implementado (1.4.0.1) — `PUT /:id` usa `validarUsuarioAtualizacao` |
+| 6 | Alta | `PUT /api/configuracoes/chromebook-import` sem `csrfProtect` | Adicionar o middleware CSRF na rota | Implementado (1.4.0.1) |
+| 7 | Alta | `POST /` e `PUT /:id` de movimentações sem `permitRoles` | Restringir criação/edição aos perfis operacionais e revisar escopo | Implementado (1.4.0.1) — `permitRoles` + matriz por tipo (`DOACAO` ADMIN; `EMPRESTIMO`/`TRANSFERENCIA` ADMIN/GESTOR; demais ADMIN/GESTOR/TECNICO; `USUARIO` bloqueado) |
+| 8 | Alta | `authCache` não é invalidado em update/delete de usuário (dados obsoletos por até 60s) | Invalidar a entrada do usuário nas mutações ou remover o cache | Implementado (1.4.0.1) — invalidação em update/delete/escolas/redefinir senha, cache miss populado e dados sensíveis removidos do cache |
+| 9 | Média | Qualquer usuário autenticado cria/edita/exclui no Centro de Mídia | Definir perfis mínimos (ex.: ADMIN/GESTOR para exclusão) | Implementado (1.4.0.1) — criar/editar ADMIN/GESTOR/TECNICO; excluir ADMIN/GESTOR; UI alinhada |
 | 10 | Média | Código morto de edição por `USUARIO` em equipamentos; README diverge da rota | Decidir regra de negócio e alinhar rota + documentação | Pendente |
 | 11 | Média | Documentação afirma JWT em cookie `HttpOnly`, mas o frontend usa `localStorage` | Migrar para cookie ou corrigir AGENTS.md/CHANGELOG | Pendente |
 | 12 | Média | Dependências vulneráveis: `mysql2`, `nodemailer` (high); `jspdf`/`html2pdf.js` (critical) | Atualizar dependências e testar relatórios PDF | Pendente |
@@ -416,7 +416,7 @@ O projeto usa **SemVer + build**:
   - `major` (`2.0.0`) = mudanças incompatíveis.
 - O frontend recebe `VITE_APP_VERSION` (produto) e `VITE_APP_BUILD_VERSION` (exibida) no build.
 - O backend recebe `APP_PRODUCT_VERSION`, `APP_DISPLAY_VERSION` e `APP_MIN_SUPPORTED` como build args (Docker/CI/Jenkins).
-- O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica imagens com as tags `1.4.0`, `1.3.7` e `latest` (somente na `main`).
+- O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica cada imagem (frontend/backend) com as tags: versão exibida (`X.Y.Z.N` ou `X.Y.Z`), versão do produto (`X.Y.Z`, quando diferente da exibida), nome da branch, commit curto, `stable` (tags/release) e `latest` (somente na `main`).
 - O Portainer deve fixar `IMAGE_TAG=1.4.0`; não usar `latest` em produção (seção 11.2).
 
 ### 11.1. Estado de produção (14/12/2026)
@@ -468,7 +468,7 @@ Implementado na `1.4.0` e **desligado por padrão**:
 - O frontend envia `X-App-Version` em todas as requisições, consulta `/api/version` ao carregar e exibe uma tela bloqueante de atualização quando `enforce=true` e a versão local é menor que `minSupported`.
 - Com `APP_VERSION_ENFORCE=true`, requisições abaixo do mínimo recebem `426 Upgrade Required` com `code=APP_VERSION_UNSUPPORTED`, `current`, `minSupported` e `latest`.
 - `APP_VERSION_REQUIRE_HEADER=true` (default) também rejeita requisições sem o header quando o enforcement está ligado; `false` libera clientes não identificados.
-- Rotas liberadas do bloqueio: `/api/version`, `/api/health`, `/api/csrf-token`, `/api/usuarios/login`, `/api/usuarios/recuperar-senha`, `/api/usuarios/reset-password` e `/api/usuarios/logout`.
+- Rotas liberadas do bloqueio: `/api/version`, `/api/health`, `/api/csrf-token`, `/api/usuarios/login`, `/api/usuarios/recuperar-senha`, `/api/usuarios/redefinir-senha` (alias legado `/api/usuarios/reset-password` também liberado) e `/api/usuarios/logout`.
 - O header é controlado pelo cliente: isso é compatibilidade/UX, **não** é controle de segurança.
 
 Ativação segura:
@@ -498,4 +498,4 @@ node scripts/release.mjs set --version 1.4.0 --build 1 --min-supported 1.3.7
 
 ---
 
-Última atualização: 14 de dezembro de 2026.
+Última atualização: 15 de dezembro de 2026.

@@ -4,8 +4,9 @@ import { getVersionInfo, isVersionSupported, isValidVersion } from '../utils/app
 // - /version: o cliente descobre a versão mínima;
 // - /health: monitoramento;
 // - /csrf-token: emissão do token usada pelo cliente antigo (as escritas continuam bloqueadas);
-// - /usuarios/login, /usuarios/recuperar-senha, /usuarios/reset-password:
-//   o usuário precisa conseguir autenticar para ver o aviso de atualização;
+// - /usuarios/login, /usuarios/recuperar-senha, /usuarios/redefinir-senha:
+//   o usuário precisa conseguir autenticar/recuperar a senha para ver o aviso de atualização;
+// - /usuarios/reset-password: alias legado mantido por compatibilidade;
 // - /usuarios/logout: o usuário sempre pode revogar a sessão.
 const SKIP_PATHS = new Set([
   '/version',
@@ -13,6 +14,7 @@ const SKIP_PATHS = new Set([
   '/csrf-token',
   '/usuarios/login',
   '/usuarios/recuperar-senha',
+  '/usuarios/redefinir-senha',
   '/usuarios/reset-password',
   '/usuarios/logout',
 ]);

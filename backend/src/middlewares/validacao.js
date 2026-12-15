@@ -1,5 +1,11 @@
 // Middleware para validação de dados
 import { normalizeMacAddress, isValidMacAddress, sanitizeMac } from '../utils/mac.js';
+import { isStrongPassword } from '../utils/password.js';
+
+const EMAIL_REGEX = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
+const SENHA_FORTE_ERROR = 'Senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.';
+const emailValido = (email) => typeof email === 'string' && EMAIL_REGEX.test(email);
+const senhaInformada = (senha) => senha !== undefined && senha !== null && senha !== '';
 
 // Validação para equipamentos
 export const validarEquipamento = (req, res, next) => {
@@ -49,26 +55,50 @@ export const validarEquipamento = (req, res, next) => {
   next();
 };
 
-// Validação para usuários
+// Validação para usuários (criação)
 export const validarUsuario = (req, res, next) => {
   const { nome, email, senha } = req.body;
-  
+
   if (!nome || !email || !senha) {
-    return res.status(400).json({ 
-      error: 'Dados incompletos. Nome, email e senha são obrigatórios.' 
+    return res.status(400).json({
+      error: 'Dados incompletos. Nome, email e senha são obrigatórios.'
     });
   }
-  
+
   // Validar formato de email — sem backtracking superlinear (S8786)
   // Baseada na HTML5 spec (WHATWG) — cobre 99% dos casos reais, segura contra ReDoS.
   // Permite: local-part com a-z A-Z 0-9 . ! # $ % & ' * + / = ? ^ _ ` { | } ~ -
   // Domínio: labels alfanuméricos com hyphen interno (não no início/fim), max 63 chars, TLD >= 2.
   // NÃO suporta quoted strings ("user name"@domain.com) — caso raro em ambiente corporativo.
-  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-  if (!emailRegex.test(email)) {
+  if (!emailValido(email)) {
     return res.status(400).json({ error: 'Formato de email inválido.' });
   }
-  
+
+  if (!isStrongPassword(senha)) {
+    return res.status(400).json({ error: SENHA_FORTE_ERROR });
+  }
+
+  next();
+};
+
+// Validação para atualização de usuário (senha opcional; se enviada, deve ser forte)
+export const validarUsuarioAtualizacao = (req, res, next) => {
+  const { nome, email, senha } = req.body;
+
+  if (!nome || !email) {
+    return res.status(400).json({
+      error: 'Dados incompletos. Nome e email são obrigatórios.'
+    });
+  }
+
+  if (!emailValido(email)) {
+    return res.status(400).json({ error: 'Formato de email inválido.' });
+  }
+
+  if (senhaInformada(senha) && !isStrongPassword(senha)) {
+    return res.status(400).json({ error: SENHA_FORTE_ERROR });
+  }
+
   next();
 };
 

@@ -40,13 +40,13 @@ router.post('/transferencia', auth, csrfProtect, permitRoles('ADMIN', 'GESTOR'),
 
 // ========== Rotas COMPATIBILIDADE (antigas, preservadas 100%) ==========
 router.get('/', auth, listarMovimentacoes);
-router.post('/', auth, csrfProtect, validarMovimentacao, criarMovimentacao);
+router.post('/', auth, csrfProtect, permitRoles('ADMIN', 'GESTOR', 'TECNICO'), validarMovimentacao, criarMovimentacao);
 
 // ========== Rotas com PARÂMETRO DINÂMICO /:id — POR ÚLTIMO! ==========
 // (Se declaradas antes, capturam strings como "relatorio", "manutencao", "emprestimo", etc.)
 router.post('/:id/estornar', auth, csrfProtect, permitRoles('ADMIN', 'GESTOR'), postEstornar);
 router.get('/:id', auth, obterMovimentacao);
-router.put('/:id', auth, csrfProtect, validarMovimentacao, atualizarMovimentacao);
+router.put('/:id', auth, csrfProtect, permitRoles('ADMIN', 'GESTOR', 'TECNICO'), validarMovimentacao, atualizarMovimentacao);
 // OBS: DELETE /:id agora = ESTORNO AUDITÁVEL (mantém método HTTP e rota)
 router.delete('/:id', auth, csrfProtect, permitRoles('ADMIN', 'GESTOR'), excluirMovimentacao);
 

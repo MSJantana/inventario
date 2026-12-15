@@ -19,6 +19,7 @@ import {
   STATUS_FINAIS,
 } from '../utils/movimentacaoStatus.js';
 import { getAccessibleSchoolIds, hasSchoolAccess } from '../utils/schoolAccess.js';
+import { podeExecutarTipoMovimentacao } from '../utils/movimentacaoPermissions.js';
 
 const { PrismaClient } = PrismaClientModule;
 let prismaCached;
@@ -34,9 +35,11 @@ export const getPrisma = (input) => {
 export const TIPO_PARA_STATUS_ALVO = _TIPO_PARA_STATUS_ALVO;
 export const validarTransicaoStatus = _validarTransicaoStatus;
 
-const classErrorApp = (message, status, codigo) => {
+export const classErrorApp = (message, status, codigo) => {
   const err = new Error(message);
-  err.status = status || 500;
+  const statusCode = status || 500;
+  err.status = statusCode;
+  err.statusCode = statusCode;
   err.codigo = codigo || null;
   err.isApp = true;
   return err;
@@ -297,6 +300,9 @@ export const criarMovimentacao = async (dadosMovRaw, usuario, opcoes) => {
   const dadosMov = normalizarDadosMov(dadosMovRaw);
   if (!dadosMov.equipamentoId) throw classErrorApp('equipamentoId é obrigatório.', 400);
   if (!dadosMov.tipoMovimento) throw classErrorApp('tipoMovimento é obrigatório.', 400);
+  if (!podeExecutarTipoMovimentacao(usuario?.role, dadosMov.tipoMovimento)) {
+    throw classErrorApp('Perfil não autorizado a registrar este tipo de movimentação.', 403);
+  }
 
   const equipamento = await prisma.equipamento.findUnique({ where: { id: dadosMov.equipamentoId } });
   if (!equipamento) throw classErrorApp('Equipamento não encontrado.', 404);
@@ -453,6 +459,9 @@ export const atualizarMovimentacao = async (movimentacaoId, body, usuario) => {
   });
   if (!movAtual) throw classErrorApp('Movimentação não encontrada.', 404);
   if (movAtual.estornado) throw classErrorApp('Movimentação estornada. Não pode ser editada.', 400);
+  if (!podeExecutarTipoMovimentacao(usuario?.role, movAtual.tipoMovimento)) {
+    throw classErrorApp('Perfil não autorizado a editar este tipo de movimentação.', 403);
+  }
 
   const perm = usuarioPodeAtuarNoEquipamento(usuario, movAtual.equipamento);
   if (!perm.ok) throw classErrorApp(perm.msg, perm.status || 403);

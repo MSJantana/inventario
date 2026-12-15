@@ -9,6 +9,7 @@
  */
 
 import { hasSchoolAccess, resolveManagedSchoolId } from '../utils/schoolAccess.js';
+import { podeExecutarTipoMovimentacao } from '../utils/movimentacaoPermissions.js';
 import {
   criarMovimentacao as serviceCriar,
   atualizarMovimentacao as serviceAtualizar,
@@ -146,6 +147,9 @@ export const criarMovimentacao = async (req, res, next) => {
     if (!payload.tipoMovimento) {
       return res.status(400).json({ error: 'tipo (tipoMovimento) é obrigatório' });
     }
+    if (!podeExecutarTipoMovimentacao(req.usuario?.role, payload.tipoMovimento)) {
+      return res.status(403).json({ error: 'Perfil não autorizado a registrar este tipo de movimentação' });
+    }
     const { movimentacao, transicao } = await serviceCriar(payload, req.usuario);
     const completa = await obterMovimentacaoCompleta(movimentacao.id);
     const response = {
@@ -174,6 +178,9 @@ export const atualizarMovimentacao = async (req, res, next) => {
       equipamentoEscolaId: existente.equipamento?.escolaId,
     })) {
       return res.status(403).json({ error: 'Acesso restrito à movimentações da sua escola' });
+    }
+    if (!podeExecutarTipoMovimentacao(req.usuario?.role, existente.tipoMovimento)) {
+      return res.status(403).json({ error: 'Perfil não autorizado a editar este tipo de movimentação' });
     }
     const payload = normalizarPayloadEntrada(req.body, req.usuario);
     const { movimentacao } = await serviceAtualizar(id, payload, req.usuario);

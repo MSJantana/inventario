@@ -4,6 +4,7 @@ import {
   getUser,
   setUser,
   invalidateUser,
+  sanitizeUserForCache,
   isRevoked,
   revokeToken,
   wasRecentlyChecked,
@@ -34,6 +35,25 @@ test('authCache: invalidateUser remove o usuário do cache', () => {
   invalidateUser('u2');
 
   assert.equal(getUser('u2'), null);
+});
+
+test('authCache: setUser/sanitizeUserForCache remove senha e tokens do cache', () => {
+  setUser('u3', {
+    id: 'u3',
+    nome: 'Teste',
+    senha: 'hash-secreto',
+    resetToken: 'token-reset',
+    resetTokenExpiry: new Date(),
+  });
+
+  const cached = getUser('u3');
+  assert.equal(cached.senha, undefined);
+  assert.equal(cached.resetToken, undefined);
+  assert.equal(cached.resetTokenExpiry, undefined);
+  assert.equal(cached.nome, 'Teste');
+
+  const sanitized = sanitizeUserForCache({ id: 'u4', senha: 'x', resetToken: 'y' });
+  assert.deepEqual(sanitized, { id: 'u4' });
 });
 
 test('authCache: isRevoked é falso para token nunca revogado', () => {

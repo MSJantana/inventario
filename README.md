@@ -1,6 +1,6 @@
 # inventario_asrs
 
-# Versão 1.4.0
+# Versão 1.4.0.1
     - Compatibilidade de versão: endpoint público `GET /api/version` e header `X-App-Version`.
     - Bloqueio opcional de clientes antigos com `426 Upgrade Required` (`APP_VERSION_ENFORCE=true`).
     - Frontend exibe tela bloqueante de atualização quando a versão mínima não é atendida.

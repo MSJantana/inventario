@@ -1,6 +1,7 @@
 import express from 'express';
 import auth from '../middlewares/auth.js';
 import { permitRoles } from '../middlewares/authorize.js';
+import { csrfProtect } from '../middlewares/csrf.js';
 import { prisma } from '../index.js';
 
 const router = express.Router();
@@ -23,7 +24,7 @@ router.get('/chromebook-import', auth, async (_req, res) => {
   }
 });
 
-router.put('/chromebook-import', auth, permitRoles('ADMIN'), async (req, res) => {
+router.put('/chromebook-import', auth, csrfProtect, permitRoles('ADMIN'), async (req, res) => {
   if (typeof req.body?.enabled !== 'boolean') {
     return res.status(400).json({ error: 'O campo enabled deve ser booleano.' });
   }

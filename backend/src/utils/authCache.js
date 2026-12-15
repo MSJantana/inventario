@@ -34,6 +34,22 @@ export const getUser = (userId) => {
   return entry.data;
 };
 
+const SENSITIVE_USER_FIELDS = ['senha', 'resetToken', 'resetTokenExpiry'];
+
+/**
+ * Remove dados sensíveis do usuário antes de guardá-lo em cache ou anexá-lo à requisição.
+ * @param {object} userData - Dados do usuário.
+ * @returns {object} Cópia sem senha/tokens de recuperação.
+ */
+export const sanitizeUserForCache = (userData) => {
+  if (!userData || typeof userData !== 'object') return userData;
+  const safe = { ...userData };
+  for (const field of SENSITIVE_USER_FIELDS) {
+    delete safe[field];
+  }
+  return safe;
+};
+
 /**
  * Define/atualiza o usuário no cache com TTL.
  * @param {string} userId - ID do usuário.
@@ -41,7 +57,7 @@ export const getUser = (userId) => {
  */
 export const setUser = (userId, userData) => {
   userCache.set(userId, {
-    data: userData,
+    data: sanitizeUserForCache(userData),
     expiresAt: Date.now() + USER_TTL_MS,
   });
 };

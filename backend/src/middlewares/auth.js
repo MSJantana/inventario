@@ -3,6 +3,8 @@ import { prisma } from '../index.js';
 import { getAccessibleSchoolIds } from '../utils/schoolAccess.js';
 import {
   getUser,
+  setUser,
+  sanitizeUserForCache,
   isRevoked,
   revokeToken,
   wasRecentlyChecked,
@@ -73,8 +75,9 @@ const auth = async (req, res, next) => {
         return res.status(401).json({ error: 'Usuário não encontrado' });
       }
 
-      // Adicionar ao cache
-      // (o login já popula o cache via setUser; aqui cobrimos cache miss/restart)
+      // Adicionar ao cache sem dados sensíveis (cobre cache miss/restart).
+      usuario = sanitizeUserForCache(usuario);
+      setUser(decoded.id, usuario);
     }
 
     // Adicionar o usuário ao objeto de requisição

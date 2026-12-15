@@ -4,7 +4,7 @@ import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 import { enviarEmailRecuperacaoSenha } from '../utils/emailService.js';
 import { normalizeAdditionalSchoolIds } from '../utils/schoolAccess.js';
-import { revokeToken, setUser } from '../utils/authCache.js';
+import { revokeToken, setUser, invalidateUser, sanitizeUserForCache } from '../utils/authCache.js';
 import { isStrongPassword } from '../utils/password.js';
 
 const usuarioInclude = {
@@ -172,6 +172,8 @@ export const redefinirSenha = async (req, res, next) => {
       },
     });
 
+    invalidateUser(usuario.id);
+
     res.json({ message: 'Senha redefinida com sucesso' });
   } catch (error) {
     next(error);
@@ -283,8 +285,13 @@ export const atualizarUsuario = async (req, res, next) => {
       escolaId,
     };
 
-    // Se a senha foi fornecida, fazer o hash
+    // Se a senha foi fornecida, validar a política e fazer o hash
     if (senha) {
+      if (!isStrongPassword(senha)) {
+        return res.status(400).json({
+          error: 'Senha deve ter no mínimo 8 caracteres, incluindo letras maiúsculas, minúsculas, números e caracteres especiais.',
+        });
+      }
       const salt = await bcrypt.genSalt(10);
       dadosAtualizacao.senha = await bcrypt.hash(senha, salt);
     }
@@ -305,6 +312,8 @@ export const atualizarUsuario = async (req, res, next) => {
         include: usuarioInclude,
       });
     });
+
+    invalidateUser(id);
 
     res.json(usuario);
   } catch (error) {
@@ -338,6 +347,8 @@ export const atualizarEscolasUsuario = async (req, res, next) => {
         include: usuarioInclude,
       });
     });
+
+    invalidateUser(id);
 
     res.json(usuario);
   } catch (error) {
@@ -374,6 +385,8 @@ export const excluirUsuario = async (req, res, next) => {
     await prisma.usuario.delete({
       where: { id },
     });
+
+    invalidateUser(id);
 
     res.json({ message: 'Usuário excluído com sucesso' });
   } catch (error) {
@@ -414,8 +427,9 @@ export const login = async (req, res, next) => {
 
     const token = jwt.sign(payload, secret, { expiresIn });
 
-    // Cache o usuário autenticado para evitar consultas repetidas ao DB
-    setUser(usuario.id, usuario);
+    // Cache o usuário autenticado para evitar consultas repetidas ao DB.
+    // Nunca cacheia hash de senha nem tokens de recuperação.
+    setUser(usuario.id, sanitizeUserForCache(usuario));
 
     res.json({
       token,

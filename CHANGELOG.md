@@ -5,6 +5,19 @@ Todas as mudanças notáveis serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
 
+## [1.4.0.1] — 2026-12-15
+
+### Segurança
+- `PUT /api/usuarios/:id` passou a usar validação própria (`validarUsuarioAtualizacao`): senha opcional na edição e obrigatoriamente forte (`isStrongPassword`) quando informada
+- `PUT /api/configuracoes/chromebook-import` agora exige CSRF (`csrfProtect`)
+- `POST /api/movimentacoes` e `PUT /api/movimentacoes/:id` restritos a `ADMIN`/`GESTOR`/`TECNICO`, com matriz por tipo de movimentação: `DOACAO` apenas `ADMIN`; `EMPRESTIMO`/`TRANSFERENCIA` apenas `ADMIN`/`GESTOR`; `USUARIO` não cria nem edita movimentações
+- Centro de Mídia com RBAC: criar/editar para `ADMIN`/`GESTOR`/`TECNICO`; excluir apenas para `ADMIN`/`GESTOR`
+- Cache de autenticação invalidado em atualização, exclusão, alteração de escolas e redefinição de senha; cache populado no cache miss do `auth.js` e sem hash de senha/tokens de recuperação
+- Rotas liberadas do bloqueio de versão incluem `/api/usuarios/redefinir-senha`
+
+### Corrigido
+- `classErrorApp` agora define `statusCode` além de `status`, e o `errorHandler` aceita ambos (erros de negócio 4xx deixam de virar 500)
+
 ## [1.4.0] — 2026-12-14
 
 ### Adicionado

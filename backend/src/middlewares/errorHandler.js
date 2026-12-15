@@ -50,7 +50,12 @@ const mapPrismaError = (err) => {
   return { status, message };
 };
 
-const resolveHttpError = (err) => {
+const toHttpStatus = (value, fallback = 500) => {
+  const status = Number(value);
+  return Number.isInteger(status) && status >= 400 && status <= 599 ? status : fallback;
+};
+
+export const resolveHttpError = (err) => {
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     const mapped = mapPrismaError(err);
     return { statusCode: mapped.status, message: mapped.message };
@@ -61,10 +66,11 @@ const resolveHttpError = (err) => {
   if (err instanceof Prisma.PrismaClientValidationError) {
     return { statusCode: 400, message: 'Dados inválidos para a operação solicitada.' };
   }
+  const statusCode = toHttpStatus(err?.statusCode ?? err?.status, 500);
   if (typeof err?.message === 'string' && err.message) {
-    return { statusCode: err.statusCode || 500, message: err.message };
+    return { statusCode, message: err.message };
   }
-  return { statusCode: err?.statusCode || 500, message: 'Ocorreu um erro interno no servidor.' };
+  return { statusCode, message: 'Ocorreu um erro interno no servidor.' };
 };
 
 const CAMPOS_PUBLICOS = new Set([

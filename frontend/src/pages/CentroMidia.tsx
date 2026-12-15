@@ -61,6 +61,10 @@ export default function CentroMidiaPage() {
   const setMaintenanceCount = useAppStore((state) => state.setMaintenanceCount)
   const setDiscardedCount = useAppStore((state) => state.setDiscardedCount)
 
+  const role = (localStorage.getItem('userRole') as 'ADMIN' | 'GESTOR' | 'TECNICO' | 'USUARIO') || 'USUARIO'
+  const podeCriarOuEditar = role === 'ADMIN' || role === 'GESTOR' || role === 'TECNICO'
+  const podeExcluir = role === 'ADMIN' || role === 'GESTOR'
+
   function readLocal(): Item[] {
     try { return JSON.parse(localStorage.getItem('cm_items') || '[]') ?? [] } catch { return [] }
   }
@@ -124,6 +128,7 @@ export default function CentroMidiaPage() {
   }
 
   function startEdit(i: Item) {
+    if (!podeCriarOuEditar) return
     setEditingId(i.id)
     setEditNome(i.nome || '')
     setEditTipo((i.tipo as typeof TIPOS[number]) || 'OUTRO')
@@ -203,6 +208,7 @@ export default function CentroMidiaPage() {
   }
 
   function confirmarExclusaoItem(id: string) {
+    if (!podeExcluir) return
     const item = lista.find((i) => i.id === id)
     setExcluindoNome(item?.nome || 'item')
     setExcluindoId(id)
@@ -238,12 +244,12 @@ export default function CentroMidiaPage() {
           <h2 className="text-lg font-medium">Centro de Midia</h2>
           <div className="flex items-center gap-2">
             {loading && <span className="text-sm text-gray-500">Carregando...</span>}
-            {showCreate ? null : (
+            {podeCriarOuEditar && !showCreate ? (
               <button type="button" className="rounded bg-green-600 px-3 py-1.5 text-white hover:bg-green-700 flex items-center gap-1" onClick={() => setShowCreate(true)}>
                 <Plus size={16} aria-hidden />
                 <span>Criar item</span>
               </button>
-            )}
+            ) : null}
           </div>
         </div>
         {error && <div className="mb-3 rounded bg-red-50 p-2 text-sm text-red-700">{error}</div>}
@@ -290,14 +296,18 @@ export default function CentroMidiaPage() {
                         <Barcode size={16} aria-hidden />
                         <span>Identificação</span>
                       </button>
-                      <button type="button" className="rounded bg-yellow-600 px-2 py-1 text-white hover:bg-yellow-700 flex items-center gap-1" onClick={() => startEdit(i)} aria-label={`Editar dados do item ${i.nome || 'de mídia'}`}>
-                        <Pencil size={16} aria-hidden />
-                        <span>Editar</span>
-                      </button>
-                      <button type="button" className="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700 flex items-center gap-1" onClick={() => confirmarExclusaoItem(i.id)} aria-label={`Excluir o item ${i.nome || 'de mídia'}`}>
-                        <Trash2 size={16} aria-hidden />
-                        <span>Excluir</span>
-                      </button>
+                      {podeCriarOuEditar && (
+                        <button type="button" className="rounded bg-yellow-600 px-2 py-1 text-white hover:bg-yellow-700 flex items-center gap-1" onClick={() => startEdit(i)} aria-label={`Editar dados do item ${i.nome || 'de mídia'}`}>
+                          <Pencil size={16} aria-hidden />
+                          <span>Editar</span>
+                        </button>
+                      )}
+                      {podeExcluir && (
+                        <button type="button" className="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700 flex items-center gap-1" onClick={() => confirmarExclusaoItem(i.id)} aria-label={`Excluir o item ${i.nome || 'de mídia'}`}>
+                          <Trash2 size={16} aria-hidden />
+                          <span>Excluir</span>
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -317,7 +327,7 @@ export default function CentroMidiaPage() {
         </div>
       </section>
 
-      {showCreate && (
+      {podeCriarOuEditar && showCreate && (
       <section className="rounded-lg border bg-white p-4 shadow-sm">
         <h2 className="mb-3 text-lg font-medium">Criar Item</h2>
         <form onSubmit={criarItem} className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
@@ -371,7 +381,7 @@ export default function CentroMidiaPage() {
       </section>
       )}
 
-      {editingId && (
+      {podeCriarOuEditar && editingId && (
         <section className="rounded-lg border bg-white p-4 shadow-sm">
           <h2 className="mb-3 text-lg font-medium">Editar Item</h2>
           <form onSubmit={salvarEdicao} className="grid gap-3 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
