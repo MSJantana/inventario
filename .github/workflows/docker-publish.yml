@@ -212,15 +212,19 @@ jobs:
           SPECIAL_TAG: ${{ steps.params.outputs.special_tag }}
           APP_VERSION: ${{ steps.params.outputs.app_version }}
           APP_DISPLAY_VERSION: ${{ steps.params.outputs.app_display_version }}
+          REF_TYPE: ${{ github.ref_type }}
           SUFFIX: ${{ matrix.suffix }}
         run: |
           image_base="${DOCKER_REGISTRY}/${IMAGE_OWNER}/${IMAGE_NAMESPACE}-${SUFFIX}"
           tags=("${image_base}:${BRANCH_SAFE}" "${image_base}:${COMMIT_SHORT}")
 
-          # Tags imutáveis por versão (ex.: 1.4.0.1 e 1.4.0).
-          tags+=("${image_base}:${APP_DISPLAY_VERSION}")
-          if [ "${APP_DISPLAY_VERSION}" != "${APP_VERSION}" ]; then
-            tags+=("${image_base}:${APP_VERSION}")
+          # Tags de versão (ex.: 1.4.0.1 e 1.4.0) são publicadas apenas por
+          # builds de tag; builds de branch/main não sobrescrevem o alvo de produção.
+          if [ "${REF_TYPE:-branch}" = "tag" ]; then
+            tags+=("${image_base}:${APP_DISPLAY_VERSION}")
+            if [ "${APP_DISPLAY_VERSION}" != "${APP_VERSION}" ]; then
+              tags+=("${image_base}:${APP_VERSION}")
+            fi
           fi
 
           if [ -n "${SPECIAL_TAG}" ]; then
