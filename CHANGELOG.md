@@ -5,6 +5,13 @@ Todas as mudanças notáveis serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.0/),
 e este projeto adota o [Versionamento Semântico](https://semver.org/lang/pt-BR/) (SemVer).
 
+## [1.4.1.1] — 2026-12-15
+
+### Corrigido
+- Tela "Veja o que foi atualizado" (`WhatsNewModal`) agora limita a altura à viewport (`max-h-[85dvh]`), mantém cabeçalho e rodapé fixos e usa rolagem vertical interna com barra lateral visível, evitando que o conteúdo estoure a tela
+- Conteúdo das novidades agrupado por categoria, com botão X, fechamento por Esc/backdrop, bloqueio da rolagem de fundo e foco inicial/restaurado acessível
+- Versão exibida e controle de novidades (`lastSeenVersion`) passam a usar a versão de build exibida (`APP_BUILD_VERSION`)
+
 ## [1.4.1] — 2026-12-15
 
 ### Adicionado

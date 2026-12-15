@@ -1,6 +1,7 @@
 # inventario_asrs
 
-# Versão 1.4.1
+# Versão 1.4.1.1
+    - Interface: tela "Veja o que foi atualizado" com rolagem interna e barra lateral, cabeçalho/rodapé fixos, fechamento por X/Esc/backdrop e conteúdo agrupado por categoria.
     - Compatibilidade de versão: endpoint público `GET /api/version` e header `X-App-Version`.
     - Shadow mode (`APP_VERSION_MODE=off|log|block`): em `log`, registra `app_version_shadow` sem bloquear clientes antigos; `APP_VERSION_ENFORCE=true` equivale a `block`.
     - Versão mínima suportada (`minSupported`) atualizada para `1.4.0`, com enforcement desligado por padrão.

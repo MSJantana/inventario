@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState, useRef } from 'react';
 import type { ComponentType, RefObject } from 'react';
 import { NavLink, Route, Routes, useLocation, useNavigate, Navigate, Outlet } from 'react-router-dom';
-import { Monitor, Shuffle, School, Settings, LogIn, Menu, FileText, User, LogOut, ChevronDown, Image, AlertCircle, Building2, ClipboardList, ArrowRightLeft, BookOpen } from 'lucide-react';
+import { Monitor, Shuffle, School, Settings, LogIn, Menu, FileText, User, LogOut, ChevronDown, Image, AlertCircle, Building2, ClipboardList, ArrowRightLeft, BookOpen, X } from 'lucide-react';
 import LogoSystem from './assets/Logo_System.svg';
 import './index.css';
 import EquipamentosPage from './pages/Equipamentos';
@@ -14,7 +14,7 @@ import ResetPassword from './pages/ResetPassword';
 import { useAppStore } from './store/useAppStore';
 import api from './lib/axios';
 import { isExpired } from './utils/validity';
-import { APP_VERSION, APP_BUILD_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
+import { APP_BUILD_VERSION, IS_DEV_ENVIRONMENT } from './services/settings';
 import { getAuthToken, logout } from './services/auth';
 import VersionBlockScreen from './components/VersionBlockScreen';
 
@@ -499,26 +499,66 @@ function MobileSidebar({
   );
 }
 
+type WhatsNewSection = {
+  category: string;
+  items: string[];
+};
+
+function groupWhatsNewItems(items: string[]): WhatsNewSection[] {
+  const sections: WhatsNewSection[] = [];
+  const byCategory = new Map<string, WhatsNewSection>();
+  for (const item of items) {
+    const separator = item.indexOf(':');
+    const hasCategory = separator > 0 && separator <= 40;
+    const category = hasCategory ? item.slice(0, separator).trim() : 'Atualizações';
+    const text = hasCategory ? item.slice(separator + 1).trim() : item;
+    let section = byCategory.get(category);
+    if (!section) {
+      section = { category, items: [] };
+      byCategory.set(category, section);
+      sections.push(section);
+    }
+    if (text) section.items.push(text);
+  }
+  return sections;
+}
+
 function WhatsNewModal({ open, onClose, version, items }: Readonly<{ open: boolean; onClose: () => void; version: string; items: string[] }>) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const closeNotifiedRef = useRef(false);
+
   useEffect(() => {
     if (!open) return;
-    triggerRef.current = document.activeElement as HTMLElement | null;
+    closeNotifiedRef.current = false;
     const dialog = dialogRef.current;
     if (!dialog) return;
-    window.requestAnimationFrame(() => {
-      dialog.showModal();
-      const first = dialog.querySelector<HTMLElement>('button,input,select,textarea');
-      first?.focus();
+    triggerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    let opened = false;
+    const frame = window.requestAnimationFrame(() => {
+      if (!dialog.open) dialog.showModal();
+      opened = true;
+      closeButtonRef.current?.focus();
     });
     return () => {
+      window.cancelAnimationFrame(frame);
       if (dialog.open) dialog.close();
-      window.requestAnimationFrame(() => triggerRef.current?.focus());
+      document.body.style.overflow = previousOverflow;
+      if (opened) {
+        const trigger = triggerRef.current;
+        window.requestAnimationFrame(() => {
+          if (trigger?.isConnected) trigger.focus();
+        });
+      }
     };
   }, [open]);
 
   function handleClose() {
+    if (closeNotifiedRef.current) return;
+    closeNotifiedRef.current = true;
     if (dialogRef.current?.open) {
       dialogRef.current.close();
     }
@@ -526,41 +566,77 @@ function WhatsNewModal({ open, onClose, version, items }: Readonly<{ open: boole
   }
 
   if (!open) return null;
+  const sections = groupWhatsNewItems(items);
+
   return (
     <dialog
       ref={dialogRef}
       aria-labelledby="whatsnew-title"
       aria-describedby="whatsnew-desc"
-      onCancel={handleClose}
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
       onClose={handleClose}
-      className="m-0 border-0 p-0 bg-transparent max-w-none max-h-none w-screen h-screen fixed inset-0 z-[100] backdrop:bg-black/50"
+      className="fixed inset-0 z-[100] m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden border-0 bg-transparent p-0 backdrop:bg-transparent"
     >
-      <div className="relative w-full h-full flex items-center justify-center">
-        <button
-          type="button"
-          aria-label="Fechar novidades da versão"
+      <div className="relative flex h-full w-full items-center justify-center p-3 sm:p-6">
+        <div
+          aria-hidden="true"
           onClick={handleClose}
-          tabIndex={-1}
-          className="absolute inset-0 m-0 border-0 p-0 bg-transparent cursor-default"
+          className="absolute inset-0 bg-slate-900/50"
         />
-      <div
-        className="relative z-10 w-[95%] max-w-xl rounded-lg bg-white shadow-lg"
-      >
-        <div className="border-b px-4 py-3">
-          <h3 id="whatsnew-title" className="text-lg font-semibold">Novidades na versão {version}</h3>
-          <p id="whatsnew-desc" className="text-xs text-gray-500">Veja o que foi atualizado</p>
+        <div
+          role="document"
+          className="relative z-10 flex max-h-[85dvh] w-full max-w-2xl flex-col overflow-hidden rounded-xl bg-white shadow-2xl"
+        >
+          <div className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-5 py-4">
+            <div className="min-w-0">
+              <h3 id="whatsnew-title" className="text-lg font-semibold text-gray-900">Novidades na versão {version}</h3>
+              <p id="whatsnew-desc" className="text-xs text-gray-500">Veja o que foi atualizado</p>
+            </div>
+            <button
+              ref={closeButtonRef}
+              type="button"
+              onClick={handleClose}
+              aria-label="Fechar novidades da versão"
+              className="shrink-0 rounded-md p-1.5 text-gray-500 transition-colors hover:bg-gray-100 hover:text-gray-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-1"
+            >
+              <X className="h-5 w-5" aria-hidden />
+            </button>
+          </div>
+
+          <div className="whatsnew-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+            <div className="space-y-5">
+              {sections.map((section) => (
+                <section key={section.category} aria-label={section.category}>
+                  <h4 className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-gray-500">
+                    <span className="h-1.5 w-1.5 rounded-full bg-gray-900" aria-hidden="true" />
+                    {section.category}
+                  </h4>
+                  <ul className="space-y-2 text-sm text-gray-700">
+                    {section.items.map((text, index) => (
+                      <li key={`${section.category}-${index}`} className="flex gap-2 leading-relaxed">
+                        <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-gray-400" aria-hidden="true" />
+                        <span className="min-w-0 break-words">{text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-gray-200 bg-gray-50 px-5 py-3">
+            <button
+              type="button"
+              onClick={handleClose}
+              className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2"
+            >
+              Entendi
+            </button>
+          </div>
         </div>
-        <div className="px-4 py-3">
-          <ul className="list-disc pl-5 space-y-2 text-sm">
-            {items.map((it) => (
-              <li key={it}>{it}</li>
-            ))}
-          </ul>
-        </div>
-        <div className="flex justify-end gap-2 border-t px-4 py-3">
-          <button type="button" onClick={handleClose} className="rounded bg-black px-4 py-2 text-white hover:opacity-90">Entendi</button>
-        </div>
-      </div>
       </div>
     </dialog>
   );
@@ -654,6 +730,7 @@ export default function App() {
   };
 
   const whatsNewItems = [
+    'Interface: a tela "Veja o que foi atualizado" ganhou rolagem interna com barra lateral, cabeçalho e rodapé fixos, fechamento por X/Esc e conteúdo agrupado por categoria.',
     'Atualização: o sistema agora verifica a compatibilidade da versão e exibe uma tela de atualização quando necessário.',
     'Infraestrutura: política de tags imutáveis e retenção das 3 últimas versões para rollback.',
     'Segurança: validação de variáveis de ambiente obrigatórias na inicialização (aplicação falha se DATABASE_URL, JWT_SECRET, CSRF_SECRET, CORS_ALLOWED_ORIGINS, APP_PUBLIC_URL, EMAIL_*, WINAUDIT_MAX_MB, PORT, NODE_ENV estiverem faltando).',
@@ -674,12 +751,12 @@ export default function App() {
   ];
 
   const [showWhatsNew, setShowWhatsNew] = useState(false);
-  const hasWhatsNew = (localStorage.getItem('lastSeenVersion') !== APP_VERSION);
+  const hasWhatsNew = (localStorage.getItem('lastSeenVersion') !== APP_BUILD_VERSION);
   const isEquipmentReportRoute = /^\/equipamentos\/[^/]+\/relatorio$/.test(location.pathname);
   useEffect(() => {
     if (isAuthRoute) return;
     const lastVersion = localStorage.getItem('lastSeenVersion');
-    if (lastVersion !== APP_VERSION) {
+    if (lastVersion !== APP_BUILD_VERSION) {
       setShowWhatsNew(true);
     }
   }, [isAuthRoute]);
@@ -687,7 +764,7 @@ export default function App() {
   const openWhatsNew = () => setShowWhatsNew(true);
   const closeWhatsNew = () => {
     setShowWhatsNew(false);
-    localStorage.setItem('lastSeenVersion', APP_VERSION);
+    localStorage.setItem('lastSeenVersion', APP_BUILD_VERSION);
   };
   const canScroll = location.pathname === '/relatorios' || location.pathname === '/relatorios/movimentacoes' || isEquipmentReportRoute;
 
@@ -713,7 +790,7 @@ export default function App() {
             maintenanceCount={maintenanceCount}
             discardedCount={discardedCount}
           />
-          <WhatsNewModal open={showWhatsNew} onClose={closeWhatsNew} version={APP_VERSION} items={whatsNewItems} />
+          <WhatsNewModal open={showWhatsNew} onClose={closeWhatsNew} version={APP_BUILD_VERSION} items={whatsNewItems} />
           <MobileSidebar open={mobileOpen} onClose={() => setMobileOpen(false)} authToken={authToken} onLogout={onLogout} />
 
           <main id="main-content" role="main" className={`flex-1 p-6 pb-20 ${canScroll ? 'overflow-auto' : 'overflow-hidden'}`} tabIndex={-1}>

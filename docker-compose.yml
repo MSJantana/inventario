@@ -24,7 +24,7 @@ services:
       context: ./backend
       args:
         APP_PRODUCT_VERSION: ${APP_PRODUCT_VERSION:-1.4.1}
-        APP_DISPLAY_VERSION: ${APP_DISPLAY_VERSION:-1.4.1}
+        APP_DISPLAY_VERSION: ${APP_DISPLAY_VERSION:-1.4.1.1}
         APP_MIN_SUPPORTED: ${APP_MIN_SUPPORTED:-1.4.0}
     container_name: backend
     depends_on:
@@ -62,7 +62,7 @@ services:
         # O frontend acessa o backend via reverse proxy interno
         VITE_API_BASE_URL: ${VITE_API_BASE_URL}
         VITE_APP_VERSION: ${APP_VERSION:-1.4.1}
-        VITE_APP_BUILD_VERSION: ${APP_BUILD_VERSION:-1.4.1}
+        VITE_APP_BUILD_VERSION: ${APP_BUILD_VERSION:-1.4.1.1}
     container_name: frontend
     depends_on:
       - backend

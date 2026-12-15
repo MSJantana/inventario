@@ -418,14 +418,14 @@ O projeto usa **SemVer + build**:
 - O frontend recebe `VITE_APP_VERSION` (produto) e `VITE_APP_BUILD_VERSION` (exibida) no build.
 - O backend recebe `APP_PRODUCT_VERSION`, `APP_DISPLAY_VERSION` e `APP_MIN_SUPPORTED` como build args (Docker/CI/Jenkins).
 - O CI deriva a versão do `version.json`, valida a tag `vX.Y.Z[.N]` e publica cada imagem (frontend/backend) com as tags: versão exibida (`X.Y.Z.N` ou `X.Y.Z`), versão do produto (`X.Y.Z`, quando diferente da exibida), nome da branch, commit curto, `stable` (tags/release) e `latest` (somente na `main`).
-- O Portainer deve fixar `IMAGE_TAG=1.4.1`; não usar `latest` em produção (seção 11.2).
+- O Portainer deve fixar `IMAGE_TAG=1.4.1.1`; não usar `latest` em produção (seção 11.2).
 
 ### 11.1. Estado de produção (15/12/2026)
 
-- Produção permanece em `1.3.7.1`. As versões `1.4.0`, `1.4.0.1` e `1.4.1` estão implementadas localmente, mas ainda **não foram tagueadas, publicadas no registry nem deployadas**:
+- Produção permanece em `1.3.7.1`. As versões `1.4.0`, `1.4.0.1`, `1.4.1` e `1.4.1.1` estão implementadas localmente, mas ainda **não foram tagueadas, publicadas no registry nem deployadas**:
   - frontend em produção: bundle com `APP_VERSION=1.3.7` e `APP_BUILD_VERSION=1.3.7.1`;
   - `/api/health` respondendo `{"status":"ok","db":"ok"}`;
-  - os digests de rollback de `1.4.0`/`1.4.0.1`/`1.4.1` só podem ser registrados aqui após o build no CI e o push das imagens.
+  - os digests de rollback de `1.4.0`/`1.4.0.1`/`1.4.1`/`1.4.1.1` só podem ser registrados aqui após o build no CI e o push das imagens.
 - Digests de rollback disponíveis (produção atual):
   - frontend `1.3.7.1`/`stable`: `sha256:0c10abfb3a84a81857930b2cce429c3ef83e0bc91c15d7dfa5df8f4e8c72501c`;
   - backend `1.3.7.1`/`stable`: `sha256:49c73c0d9e77511f79292100bfbb7b4c7f4adaaf6fd3fb28e3f936119a043b24`;
@@ -458,12 +458,12 @@ O script nunca remove `latest`, `stable`, tags de branch/commit, `cache` nem o v
 
 ### 11.3. Compatibilidade de versão (`minSupported`)
 
-Implementado na `1.4.0`; a partir da `1.4.1` com shadow mode e `minSupported=1.4.0` no `version.json`, **desligado por padrão** (`APP_VERSION_MODE=off`):
+Implementado na `1.4.0`; a partir da `1.4.1` (hotfix UI `1.4.1.1`) com shadow mode e `minSupported=1.4.0` no `version.json`, **desligado por padrão** (`APP_VERSION_MODE=off`):
 
 - `GET /api/version` (público) retorna:
 
 ```json
-{ "productVersion": "1.4.1", "latest": "1.4.1", "minSupported": "1.4.0", "enforce": false }
+{ "productVersion": "1.4.1", "latest": "1.4.1.1", "minSupported": "1.4.0", "enforce": false }
 ```
 
 - O backend envia `X-App-Version` em todas as respostas da API.
@@ -479,7 +479,7 @@ Implementado na `1.4.0`; a partir da `1.4.1` com shadow mode e `minSupported=1.4
 
 Ativação segura:
 
-1. Publique a `1.4.1` com `APP_VERSION_MODE=off` (default) e `APP_VERSION_ENFORCE=false`, mantendo `APP_MIN_SUPPORTED=1.4.0`.
+1. Publique a `1.4.1.1` com `APP_VERSION_MODE=off` (default) e `APP_VERSION_ENFORCE=false`, mantendo `APP_MIN_SUPPORTED=1.4.0`.
 2. Ative o shadow mode no Portainer: `APP_VERSION_MODE=log` (com `APP_VERSION_ENFORCE=false`) e recrie o backend.
 3. Observe os logs `app_version_shadow` por 7–14 dias para confirmar a ausência de clientes antigos.
 4. Troque para `APP_VERSION_MODE=block` e recrie o backend (ou use `APP_VERSION_ENFORCE=true`, equivalente).
